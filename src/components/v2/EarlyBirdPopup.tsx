@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
+import { useTierConfig } from "@/hooks/useTierConfig";
 import { REGISTER_URL } from "./content";
 
 /** localStorage key - once set, the popup never shows again for this visitor. */
@@ -36,7 +37,11 @@ function markSeen(): void {
  * dimmed, click-to-close overlay; also closes on the X button and Esc.
  */
 export default function EarlyBirdPopup() {
-  const [open, setOpen] = useState(false);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  const { data, loading } = useTierConfig();
+  // Respect the admin "Show early bird" switch (publicPromoBanner.enabled).
+  const open =
+    scrolledPast && !loading && data?.data?.publicPromoBanner?.enabled !== false;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // Watch the hero-copy marker; open once it has scrolled above the viewport.
@@ -51,7 +56,7 @@ export default function EarlyBirdPopup() {
         // Fire only when the marker has left the viewport upward (scrolled past),
         // not when it is still below the fold on initial load.
         if (!entry.isIntersecting && entry.boundingClientRect.top < 0) {
-          setOpen(true);
+          setScrolledPast(true);
           observer.disconnect();
         }
       },
@@ -64,7 +69,7 @@ export default function EarlyBirdPopup() {
 
   const dismiss = useCallback(() => {
     markSeen();
-    setOpen(false);
+    setScrolledPast(false);
   }, []);
 
   // Fire the view event once, lock body scroll, wire Esc, and focus the dialog.
@@ -102,7 +107,7 @@ export default function EarlyBirdPopup() {
       { placement: "v2_scroll_popup" },
     );
     markSeen();
-    setOpen(false);
+    setScrolledPast(false);
   }, []);
 
   if (!open) return null;

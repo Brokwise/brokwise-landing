@@ -1,8 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { useTierConfig } from "@/hooks/useTierConfig";
 import { COMPARISON, REGISTER_URL } from "./content";
 
 export default function Comparison() {
+  const { data, loading } = useTierConfig();
+  // Same admin "Show early bird" switch as the hero pill; hidden until known.
+  const promoOn = !loading && data?.data?.publicPromoBanner?.enabled !== false;
+
   return (
     <section id="why-brokwise" className="bg-v2-paper py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-5 md:px-8">
@@ -60,33 +67,41 @@ export default function Comparison() {
         </div>
 
         {/* Early-bird pill - matches the hero capsule */}
-        <div className="mt-12 flex justify-center">
-          <div className="group relative inline-flex">
-            <Link
-              href={REGISTER_URL}
-              className="relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-v2-gold/35 bg-v2-ink/95 py-3.5 pl-7 pr-6 backdrop-blur-md transition-transform hover:scale-[1.02] active:scale-95"
-            >
-              {/* Warm gradient tint inside */}
-              <span className="absolute inset-0 bg-gradient-to-r from-v2-gold/10 via-transparent to-v2-gold/10 pointer-events-none" />
-              {/* Top highlight line */}
-              <span className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-v2-gold/55 to-transparent" />
+        {promoOn && (
+          <div className="mt-12 flex justify-center">
+            <div className="group relative inline-flex">
+              <Link
+                href={REGISTER_URL}
+                className="relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-v2-gold/35 bg-v2-ink/95 py-3.5 pl-7 pr-6 backdrop-blur-md transition-transform hover:scale-[1.02] active:scale-95"
+              >
+                {/* Warm gradient tint inside */}
+                <span className="absolute inset-0 bg-gradient-to-r from-v2-gold/10 via-transparent to-v2-gold/10 pointer-events-none" />
+                {/* Top highlight line */}
+                <span className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-v2-gold/55 to-transparent" />
 
-              {/* Glowing live dot */}
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-v2-gold opacity-70" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-v2-gold" />
-              </span>
+                {/* Glowing live dot */}
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-v2-gold opacity-70" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-v2-gold" />
+                </span>
 
-              <Sparkles className="h-4 w-4 shrink-0 text-v2-gold/70" aria-hidden />
+                <Sparkles
+                  className="h-4 w-4 shrink-0 text-v2-gold/70"
+                  aria-hidden
+                />
 
-              <span className="relative whitespace-nowrap text-sm font-semibold tracking-wide text-v2-gold">
-                Free Early Bird is On - Join Now
-              </span>
+                <span className="relative whitespace-nowrap text-sm font-semibold tracking-wide text-v2-gold">
+                  Free Early Bird is On - Join Now
+                </span>
 
-              <ArrowRight className="relative h-4 w-4 shrink-0 text-v2-gold transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </Link>
+                <ArrowRight
+                  className="relative h-4 w-4 shrink-0 text-v2-gold transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );
