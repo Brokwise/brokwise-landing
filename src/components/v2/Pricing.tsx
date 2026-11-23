@@ -2,7 +2,7 @@
 
 import { sendGTMEvent } from "@next/third-parties/google";
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { v4 as uuidv4 } from "uuid";
 import { PLANS_FALLBACK, PublicPlan, fetchPlans, planDiscount } from "@/lib/plans";
@@ -107,6 +107,7 @@ export default function Pricing() {
   }, []);
 
   const byCode = useMemo(() => new Map(plans.map((p) => [p.code, p])), [plans]);
+  const maxPercentOff = Math.max(0, ...plans.map((p) => planDiscount(p)?.percent ?? 0));
   const starter = byCode.get("STARTER");
   const cards = CARD_CODES[term]
     .map((code) => byCode.get(code))
@@ -130,11 +131,24 @@ export default function Pricing() {
     <section id="pricing" className="bg-v2-paper py-20 md:py-28">
       <div className="mx-auto max-w-6xl px-4 md:px-8">
         <div className="mx-auto max-w-3xl text-center">
+          {maxPercentOff > 0 && (
+            <span className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-v2-gold/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-v2-gold-2">
+              <Sparkles className="h-3.5 w-3.5" />
+              New launch pricing
+            </span>
+          )}
           <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-v2-ink md:text-5xl">
             Choose Your Plan
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-base text-v2-ink/60">
-            Simple membership plans with clear allowances. All prices are shown before 18% GST.
+            {maxPercentOff > 0 ? (
+              <span className="block font-medium text-v2-ink/80">
+                Introducing our new pricing: up to {maxPercentOff}% off the original prices.
+              </span>
+            ) : (
+              "Simple membership plans with clear allowances. "
+            )}
+            All prices are shown before 18% GST.
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-4">
