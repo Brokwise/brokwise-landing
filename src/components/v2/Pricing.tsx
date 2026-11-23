@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { v4 as uuidv4 } from "uuid";
-import { PLANS_FALLBACK, PublicPlan, fetchPlans } from "@/lib/plans";
+import { PLANS_FALLBACK, PublicPlan, fetchPlans, planDiscount } from "@/lib/plans";
 import { metaPixel } from "@/lib/fpixel";
 import { APP_URL } from "./content";
 
@@ -59,6 +59,23 @@ function headlineSaving(plan: PublicPlan, byCode: Map<string, PublicPlan>): stri
   if (!saving) return null;
   const comparedTo = byCode.get(saving.comparedTo)?.name ?? saving.comparedTo;
   return `Save ${rupees(saving.saving)} (${saving.savingPercent.toFixed(1)}%) vs ${saving.multiple} x ${comparedTo}`;
+}
+
+/** The struck-through original price and the percent off, while the plan is on offer. */
+function OfferTag({ plan, className }: { plan: PublicPlan; className?: string }) {
+  const discount = planDiscount(plan);
+  if (!discount) return null;
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <s className="text-sm text-v2-ink/45 tabular-nums">
+        <span className="sr-only">Original price </span>
+        {rupees(plan.originalPriceInr!)}
+      </s>
+      <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-700">
+        {discount.percent}% OFF
+      </span>
+    </div>
+  );
 }
 
 function features(plan: PublicPlan): { label: string; included: boolean }[] {
@@ -149,7 +166,9 @@ export default function Pricing() {
 
         <div className="mx-auto mt-12 grid max-w-md gap-6 lg:max-w-none lg:grid-cols-3">
           {cards.map((plan) => {
-            const saving = headlineSaving(plan, byCode);
+            const discount = planDiscount(plan);
+            // During an offer the saving against the original price replaces the plan-vs-plan one.
+            const saving = discount ? `You save ${rupees(discount.saving)}` : headlineSaving(plan, byCode);
             const badge = plan.badge ? BADGE_LABELS[plan.badge] : null;
 
             return (
@@ -172,7 +191,8 @@ export default function Pricing() {
                   {plan.name}
                 </h3>
 
-                <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
+                <OfferTag plan={plan} className="mt-3" />
+                <div className={cn("flex flex-wrap items-baseline gap-x-2", discount ? "mt-1" : "mt-3")}>
                   <span className="font-display text-4xl font-bold text-v2-ink">
                     {rupees(plan.priceInr)}
                   </span>
@@ -230,7 +250,8 @@ export default function Pricing() {
               <h3 className="text-sm font-semibold uppercase tracking-wide text-v2-ink/50">
                 {starter.name} - one-time intro
               </h3>
-              <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+              <OfferTag plan={starter} className="mt-2" />
+              <div className={cn("flex flex-wrap items-baseline gap-x-2", planDiscount(starter) ? "mt-1" : "mt-2")}>
                 <span className="font-display text-3xl font-bold text-v2-ink">
                   {rupees(starter.priceInr)}
                 </span>

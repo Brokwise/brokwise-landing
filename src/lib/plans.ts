@@ -33,6 +33,8 @@ export type PublicPlan = {
   code: string
   name: string
   priceInr: number
+  /** Struck-through price during an offer; null or absent when there is no offer. */
+  originalPriceInr?: number | null
   validityDays: number
   kind: "one_time" | "recurring"
   limits: PlanLimits
@@ -58,12 +60,13 @@ const NO_NETWORK: PlanNetwork = {
   weeklyConnectionCap: 0,
 }
 
-// Mirrors the catalog table in the pricing spec (prices are INR before GST).
+// Mirrors the API seed catalog: launch offer prices, the pricing PDF prices struck through (INR before GST).
 const CATALOG: CatalogRow[] = [
   {
     code: "STARTER",
     name: "Starter",
-    priceInr: 1999,
+    priceInr: 499,
+    originalPriceInr: 1999,
     validityDays: 30,
     kind: "one_time",
     limits: { PROPERTY_LISTING: 3, ENQUIRY_LISTING: 3, SUBMIT_PROPERTY_ENQUIRY: 5, REQUEST_CONTACT: 2 },
@@ -74,7 +77,8 @@ const CATALOG: CatalogRow[] = [
   {
     code: "MONTHLY",
     name: "Monthly",
-    priceInr: 5999,
+    priceInr: 2499,
+    originalPriceInr: 5999,
     validityDays: 30,
     kind: "recurring",
     limits: { PROPERTY_LISTING: 7, ENQUIRY_LISTING: 7, SUBMIT_PROPERTY_ENQUIRY: 15, REQUEST_CONTACT: 5 },
@@ -85,7 +89,8 @@ const CATALOG: CatalogRow[] = [
   {
     code: "ESSENTIAL_Q",
     name: "Essential Quarterly",
-    priceInr: 14999,
+    priceInr: 3499,
+    originalPriceInr: 14999,
     validityDays: 90,
     kind: "recurring",
     limits: { PROPERTY_LISTING: 20, ENQUIRY_LISTING: 20, SUBMIT_PROPERTY_ENQUIRY: 40, REQUEST_CONTACT: 12 },
@@ -96,7 +101,8 @@ const CATALOG: CatalogRow[] = [
   {
     code: "ESSENTIAL_ANNUAL",
     name: "Essential Annual",
-    priceInr: 49999,
+    priceInr: 11999,
+    originalPriceInr: 49999,
     validityDays: 365,
     kind: "recurring",
     limits: { PROPERTY_LISTING: 100, ENQUIRY_LISTING: 100, SUBMIT_PROPERTY_ENQUIRY: 200, REQUEST_CONTACT: 50 },
@@ -107,7 +113,8 @@ const CATALOG: CatalogRow[] = [
   {
     code: "PRO_Q",
     name: "Pro Quarterly",
-    priceInr: 24999,
+    priceInr: 5999,
+    originalPriceInr: 24999,
     validityDays: 90,
     kind: "recurring",
     limits: { PROPERTY_LISTING: 50, ENQUIRY_LISTING: 50, SUBMIT_PROPERTY_ENQUIRY: 100, REQUEST_CONTACT: 25 },
@@ -118,7 +125,8 @@ const CATALOG: CatalogRow[] = [
   {
     code: "PRO_ANNUAL",
     name: "Pro Annual",
-    priceInr: 79999,
+    priceInr: 17999,
+    originalPriceInr: 79999,
     validityDays: 365,
     kind: "recurring",
     limits: { PROPERTY_LISTING: 250, ENQUIRY_LISTING: 250, SUBMIT_PROPERTY_ENQUIRY: 500, REQUEST_CONTACT: 100 },
@@ -161,6 +169,14 @@ function computeSavings(planCode: string): PlanSaving[] {
     })
   }
   return out
+}
+
+/** The offer discount when a plan carries an original price above its price. */
+export function planDiscount(plan: Pick<PublicPlan, "priceInr" | "originalPriceInr">): { saving: number; percent: number } | null {
+  const original = plan.originalPriceInr
+  if (!original || original <= plan.priceInr) return null
+  const saving = original - plan.priceInr
+  return { saving, percent: Math.round((saving / original) * 100) }
 }
 
 /** Shown until the API answers, and kept if it never does. */
