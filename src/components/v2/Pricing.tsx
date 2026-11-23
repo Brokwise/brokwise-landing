@@ -61,19 +61,46 @@ function headlineSaving(plan: PublicPlan, byCode: Map<string, PublicPlan>): stri
   return `Save ${rupees(saving.saving)} (${saving.savingPercent.toFixed(1)}%) vs ${saving.multiple} x ${comparedTo}`;
 }
 
-/** The struck-through original price and the percent off, while the plan is on offer. */
-function OfferTag({ plan, className }: { plan: PublicPlan; className?: string }) {
+/** The price, with the original price struck through beside it while the plan is on offer. */
+function PriceCompare({ plan, size }: { plan: PublicPlan; size: "card" | "strip" }) {
+  const discount = planDiscount(plan);
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      {discount && (
+        <s
+          className={cn(
+            "font-display font-semibold tabular-nums text-v2-ink/50 decoration-rose-500 decoration-2",
+            size === "card" ? "text-xl xl:text-2xl" : "text-xl",
+          )}
+        >
+          <span className="sr-only">Original price </span>
+          {rupees(plan.originalPriceInr!)}
+        </s>
+      )}
+      <span
+        className={cn(
+          "font-display font-bold tabular-nums text-v2-ink",
+          // Three cards share a row from lg; a step smaller there keeps both prices on one line.
+          size === "card" ? "text-4xl lg:text-[2rem] xl:text-4xl" : "text-3xl",
+        )}
+      >
+        {discount && <span className="sr-only">Launch price </span>}
+        {rupees(plan.priceInr)}
+      </span>
+    </div>
+  );
+}
+
+/** "77% OFF  You save ₹11,500" while the plan is on offer. */
+function DiscountLine({ plan, className }: { plan: PublicPlan; className?: string }) {
   const discount = planDiscount(plan);
   if (!discount) return null;
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <s className="text-sm text-v2-ink/45 tabular-nums">
-        <span className="sr-only">Original price </span>
-        {rupees(plan.originalPriceInr!)}
-      </s>
-      <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-700">
+    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
+      <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">
         {discount.percent}% OFF
       </span>
+      <span className="text-sm font-semibold text-emerald-700">You save {rupees(discount.saving)}</span>
     </div>
   );
 }
@@ -180,9 +207,9 @@ export default function Pricing() {
 
         <div className="mx-auto mt-12 grid max-w-md gap-6 lg:max-w-none lg:grid-cols-3">
           {cards.map((plan) => {
-            const discount = planDiscount(plan);
-            // During an offer the saving against the original price replaces the plan-vs-plan one.
-            const saving = discount ? `You save ${rupees(discount.saving)}` : headlineSaving(plan, byCode);
+            // During an offer the discount line replaces the plan-vs-plan saving.
+            const onOffer = planDiscount(plan) !== null;
+            const saving = onOffer ? null : headlineSaving(plan, byCode);
             const badge = plan.badge ? BADGE_LABELS[plan.badge] : null;
 
             return (
@@ -205,24 +232,21 @@ export default function Pricing() {
                   {plan.name}
                 </h3>
 
-                <OfferTag plan={plan} className="mt-3" />
-                <div className={cn("flex flex-wrap items-baseline gap-x-2", discount ? "mt-1" : "mt-3")}>
-                  <span className="font-display text-4xl font-bold text-v2-ink">
-                    {rupees(plan.priceInr)}
-                  </span>
-                  <span className="text-sm text-v2-ink/50">
-                    + GST / {validityLabel(plan.validityDays)}
-                  </span>
+                <div className="mt-3">
+                  <PriceCompare plan={plan} size="card" />
                 </div>
+                <p className="mt-1 text-sm text-v2-ink/50">+ GST / {validityLabel(plan.validityDays)}</p>
 
                 {/* Reserved so the feature lists line up across the row of cards. */}
-                <div className="lg:min-h-[5.5rem]">
+                {/* An offer line is one row; the plan-vs-plan saving can wrap to two. */}
+                <div className={maxPercentOff > 0 ? "lg:min-h-[3.5rem]" : "lg:min-h-[5.5rem]"}>
                   {plan.effectivePerMonth !== null && plan.validityDays > 30 && (
                     <p className="mt-1 text-sm font-medium text-v2-ink/70">
                       Effective {rupees(plan.effectivePerMonth)} / month
                     </p>
                   )}
 
+                  <DiscountLine plan={plan} className="mt-3" />
                   {saving && (
                     <p className="mt-3 inline-block rounded-xl bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700">
                       {saving}
@@ -264,15 +288,13 @@ export default function Pricing() {
               <h3 className="text-sm font-semibold uppercase tracking-wide text-v2-ink/50">
                 {starter.name} - one-time intro
               </h3>
-              <OfferTag plan={starter} className="mt-2" />
-              <div className={cn("flex flex-wrap items-baseline gap-x-2", planDiscount(starter) ? "mt-1" : "mt-2")}>
-                <span className="font-display text-3xl font-bold text-v2-ink">
-                  {rupees(starter.priceInr)}
-                </span>
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <PriceCompare plan={starter} size="strip" />
                 <span className="text-sm text-v2-ink/50">
                   + GST / {validityLabel(starter.validityDays)}, one-time
                 </span>
               </div>
+              <DiscountLine plan={starter} className="mt-2" />
               <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-v2-ink/70">
                 {features(starter).map((f) => (
                   <li key={f.label} className="flex items-center gap-1.5">
