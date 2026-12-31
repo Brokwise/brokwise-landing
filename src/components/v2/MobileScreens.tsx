@@ -1,10 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import Image from "next/image";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Bell,
   Bookmark,
   Building2,
   Check,
@@ -23,82 +25,246 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+gsap.registerPlugin(ScrollTrigger);
+
+// ScrollTrigger measures every start/end position once, at load. Anything that changes the page
+// height afterwards (the early-bird pill arriving with the tier config, late fonts or images)
+// leaves those positions stale, and a pinned section then jumps as it pins and releases.
+// Re-measure whenever the page height actually changes.
+if (typeof window !== "undefined" && typeof ResizeObserver !== "undefined") {
+  let measured = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  new ResizeObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const height = document.documentElement.scrollHeight;
+      if (height === measured) return;
+      ScrollTrigger.refresh();
+      // read again: refreshing settles pin spacers, and that settled height is the baseline
+      measured = document.documentElement.scrollHeight;
+    }, 150);
+  }).observe(document.body);
+}
+
+/** A phone pose: x/y/z rotate in degrees; tx/ty/tz move in % of the phone's width (tz < 0 is further away); s scales. */
+export type PhoneTilt = {
+  x?: number;
+  y?: number;
+  z?: number;
+  tx?: number;
+  ty?: number;
+  tz?: number;
+  s?: number;
+};
+
+// Titanium side wall: stacked slices behind the face, brightest mid-depth so the edge reads as rounded.
+// The shading is a flat tint layer, not a CSS filter: a filter per slice costs a GPU pass each.
+const EDGE_SLICES = Array.from({ length: 10 }, (_, i) => {
+  const light = 0.62 + 0.55 * Math.sin((Math.PI * (i + 0.5)) / 10) - 1;
+  return {
+    i: i + 1,
+    shade: light < 0 ? `rgba(0,0,0,${(-light).toFixed(2)})` : `rgba(255,255,255,${light.toFixed(2)})`,
+  };
+});
+
+const tiltVars = (t: PhoneTilt) =>
+  ({
+    "--rx": t.x ?? 0,
+    "--ry": t.y ?? 0,
+    "--rz": t.z ?? 0,
+    "--tx": t.tx ?? 0,
+    "--ty": t.ty ?? 0,
+    "--tz": t.tz ?? 0,
+    "--s": t.s ?? 1,
+  }) as React.CSSProperties;
+
+/** What every phone screen shares: status bar, the app screen itself, and the home indicator. */
+function ScreenChrome({ darkStatus, children }: { darkStatus: boolean; children: React.ReactNode }) {
+  return (
+    <>
+    {/* Status bar: sits either side of the Dynamic Island, which is part of the frame image */}
+    <div
+      className={cn(
+        "v2-phone-status relative z-10 flex shrink-0 items-center justify-between text-[11px] font-medium tracking-tight",
+        darkStatus ? "text-white" : "text-[#0B1420]",
+      )}
+    >
+      <span>9:41</span>
+      <span
+        className={cn(
+          "h-2.5 w-5 rounded-[3px] border",
+          darkStatus ? "border-white/70 bg-white/80" : "border-[#0B1420]/70 bg-[#0B1420]/80",
+        )}
+      />
+    </div>
+
+    {/* Screen Body */}
+    <div className="relative flex flex-1 flex-col justify-between overflow-hidden">
+      {children}
+    </div>
+
+    {/* Home Indicator */}
+    <div className="flex shrink-0 justify-center pb-2 pt-2">
+      <div className={cn("h-1 w-28 rounded-full", darkStatus ? "bg-white/25" : "bg-[#0B1420]/25")} />
+    </div>
+    </>
+  );
+}
+
 /**
- * Authentic 9:19.5 Titanium iPhone 16 Pro hardware frame with Dynamic Island,
- * status bar, full-height flex screen, subtle specular rim, and elevation shadow.
+ * A pose as plain transforms for a phone's body and shadow (a `.v2-phone` element). Animating
+ * these is compositor work only; animating the CSS variables instead would restyle the whole
+ * live screen every frame. Same maths and transform order as .v2-phone-body / -shadow in globals.css.
+ */
+function poseVars(el: Element) {
+  const unit = () => (el as HTMLElement).offsetWidth / 100; // 1cqw in px
+  const body = (t: PhoneTilt) => ({
+    x: () => (t.tx ?? 0) * unit(),
+    y: () => (t.ty ?? 0) * unit(),
+    z: () => (t.tz ?? 0) * unit(),
+    rotation: t.z ?? 0,
+    rotationY: t.y ?? 0,
+    rotationX: t.x ?? 0,
+    scale: t.s ?? 1,
+  });
+  const shadow = (t: PhoneTilt) => ({
+    x: () => (5 - (t.y ?? 0) * 0.3 + (t.tx ?? 0)) * unit(),
+    y: () => (7 + (t.x ?? 0) * 0.3 + (t.ty ?? 0)) * unit(),
+    rotation: t.z ?? 0,
+    scale: t.s ?? 1,
+  });
+  return { body, shadow };
+}
+
+/** Move a phone to a pose with an ordinary timed tween (pass duration 0 to set it at once). */
+export function posePhone(el: Element, to: PhoneTilt, vars: gsap.TweenVars) {
+  const { body, shadow } = poseVars(el);
+  gsap.to(el.querySelector(".v2-phone-body"), { ...body(to), overwrite: true, ...vars });
+  gsap.to(el.querySelector(".v2-phone-shadow"), { ...shadow(to), overwrite: true, ...vars });
+}
+
+/** Scrub a phone between two poses as the page scrolls. */
+export function scrollPhone(
+  el: Element,
+  from: PhoneTilt,
+  to: PhoneTilt,
+  scrollTrigger: ScrollTrigger.Vars,
+) {
+  const { body, shadow } = poseVars(el);
+  return gsap
+    .timeline({
+      defaults: { ease: "none", duration: 1 },
+      scrollTrigger: { invalidateOnRefresh: true, ...scrollTrigger },
+    })
+    .fromTo(el.querySelector(".v2-phone-body"), body(from), body(to), 0)
+    .fromTo(el.querySelector(".v2-phone-shadow"), shadow(from), shadow(to), 0);
+}
+
+/**
+ * Photoreal phone: a generated titanium frame (public/images/v2/phone-frame.webp, screen cut
+ * out) over the live app screen, on a CSS 3D body. `tilt` is the resting pose in degrees;
+ * with `tiltTo` the phone moves from one to the other as it scrolls through the viewport,
+ * finishing when it reaches `scrollEnd` (a ScrollTrigger end position).
+ * Geometry lives in globals.css (.v2-phone*), measured from the frame image.
  */
 export function IPhoneFrame({
   children,
   className,
   screenClassName = "bg-[#F8F8F7] text-[#0B1420]",
   darkStatus = false,
-  featured = false,
-  aspectClassName = "aspect-[9/19.5]",
+  tilt = {},
+  tiltTo,
+  scrollEnd = "bottom top",
 }: {
   children: React.ReactNode;
   className?: string;
   screenClassName?: string;
   darkStatus?: boolean;
-  featured?: boolean;
-  aspectClassName?: string;
+  tilt?: PhoneTilt;
+  tiltTo?: PhoneTilt;
+  scrollEnd?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const from = JSON.stringify(tilt);
+  const to = tiltTo ? JSON.stringify(tiltTo) : null;
+
+  useEffect(() => {
+    if (!to || !ref.current) return;
+    const el = ref.current;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      scrollPhone(el, JSON.parse(from), JSON.parse(to), {
+        trigger: el,
+        // clamp: a phone already on screen at load starts from its resting pose
+        start: "clamp(top bottom)",
+        end: scrollEnd,
+        scrub: 0.6,
+      });
+    });
+    return () => mm.revert();
+  }, [from, to, scrollEnd]);
+
+  return (
+    <div ref={ref} className={cn("v2-phone select-none", className)} style={tiltVars(tilt)}>
+      <div aria-hidden className="v2-phone-shadow" />
+      <div className="v2-phone-body">
+        {EDGE_SLICES.map((s) => (
+          <span
+            key={s.i}
+            aria-hidden
+            className="v2-phone-edge"
+            style={{ "--i": s.i, "--shade": s.shade } as React.CSSProperties}
+          />
+        ))}
+
+        <div className={cn("v2-phone-screen flex flex-col justify-between text-left", screenClassName)}>
+          <ScreenChrome darkStatus={darkStatus}>{children}</ScreenChrome>
+        </div>
+
+        <Image
+          src="/images/v2/phone-frame.webp"
+          alt=""
+          fill
+          sizes="340px"
+          loading="eager"
+          draggable={false}
+          className="v2-phone-face"
+        />
+        <div aria-hidden className="v2-phone-glare" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A hand holding the phone: a generated photo (public/images/v2/hand-phone-held.webp, screen cut out)
+ * over the live app screen, which is warped onto the tilted phone. It is a fixed 620px-wide
+ * stage (geometry in globals.css, .v2-hand*), so size it by scaling a wrapper.
+ */
+export function HandPhone({
+  children,
+  className,
+  screenClassName = "bg-[#F8F8F7] text-[#0B1420]",
+  darkStatus = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  screenClassName?: string;
+  darkStatus?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "relative select-none rounded-[48px] p-[9px] transition-transform duration-300",
-        "bg-gradient-to-br from-[#2E3746] via-[#0E1219] to-[#1D2430]",
-        featured
-          ? "ring-[1.5px] ring-v2-gold/65 shadow-[0_36px_80px_-18px_rgba(0,0,0,0.8),0_0_50px_-12px_rgba(232,182,98,0.22)]"
-          : "ring-1 ring-white/20 shadow-[0_28px_60px_-16px_rgba(0,0,0,0.65)]",
-        className,
-      )}
-    >
-      {/* Screen with true tall iPhone 16 Pro 9:19.5 aspect ratio */}
-      <div
-        className={cn(
-          "relative flex w-full flex-col justify-between overflow-hidden rounded-[39px] text-left",
-          aspectClassName,
-          screenClassName,
-        )}
-      >
-        {/* Status bar + Dynamic Island */}
-        <div className="relative z-10 flex shrink-0 items-center justify-between px-5 pb-2 pt-3.5">
-          <span
-            className={cn(
-              "text-[11px] font-semibold tracking-tight",
-              darkStatus ? "text-white" : "text-[#0B1420]",
-            )}
-          >
-            9:41
-          </span>
-          <div className="h-[20px] w-[82px] rounded-full bg-[#05070A]" />
-          <div className="flex items-center gap-1">
-            <span
-              className={cn(
-                "h-2.5 w-4.5 rounded-[3px] border",
-                darkStatus
-                  ? "border-white/70 bg-white/80"
-                  : "border-[#0B1420]/70 bg-[#0B1420]/80",
-              )}
-            />
-          </div>
-        </div>
-
-        {/* Screen Body */}
-        <div className="relative flex flex-1 flex-col justify-between overflow-hidden">
-          {children}
-        </div>
-
-        {/* Home Indicator */}
-        <div className="flex shrink-0 justify-center pb-2.5 pt-2">
-          <div
-            className={cn(
-              "h-1 w-28 rounded-full",
-              darkStatus ? "bg-white/25" : "bg-[#0B1420]/25",
-            )}
-          />
-        </div>
+    <div className={cn("v2-hand select-none", className)}>
+      <div className={cn("v2-hand-screen flex flex-col justify-between text-left", screenClassName)}>
+        <ScreenChrome darkStatus={darkStatus}>{children}</ScreenChrome>
       </div>
+      <Image
+        src="/images/v2/hand-phone-held.webp"
+        alt=""
+        fill
+        sizes="620px"
+        draggable={false}
+        className="pointer-events-none"
+      />
     </div>
   );
 }
@@ -147,8 +313,8 @@ function MobileBottomNav({
                 "text-[8.5px] font-medium",
                 isAct
                   ? dark
-                    ? "text-v2-gold font-semibold"
-                    : "text-[#B88228] font-semibold"
+                    ? "text-v2-gold font-medium"
+                    : "text-[#B88228] font-medium"
                   : dark
                     ? "text-slate-500"
                     : "text-slate-400",
@@ -179,7 +345,7 @@ export function RealStartScreen() {
     <>
       <div className="space-y-3.5 px-4 pb-3 pt-2">
         <div>
-          <p className="font-display text-[18px] font-bold leading-tight text-[#0B1420]">
+          <p className="font-display text-[18px] font-normal leading-tight text-[#0B1420]">
             Good morning, Amit
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
@@ -191,7 +357,7 @@ export function RealStartScreen() {
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#10192E] via-[#162946] to-[#1F3A5F] p-4 text-white">
           <div className="flex items-end justify-between gap-2 pt-7">
             <div>
-              <p className="font-display text-[16px] font-bold leading-tight">
+              <p className="font-display text-[16px] font-normal leading-tight">
                 Marketplace
               </p>
               <p className="mt-1 text-[10.5px] leading-snug text-slate-300">
@@ -208,13 +374,13 @@ export function RealStartScreen() {
         <div className="grid grid-cols-2 gap-2.5">
           <div className="flex items-center gap-1.5 rounded-xl bg-[#C89233] px-3 py-3 text-white">
             <Plus className="h-3.5 w-3.5 shrink-0" />
-            <span className="text-[11px] font-bold leading-tight">
+            <span className="text-[11px] font-normal leading-tight">
               List a<br />Property
             </span>
           </div>
           <div className="flex items-center gap-1.5 rounded-xl border border-[#C89233]/45 bg-white px-3 py-3 text-[#B88228]">
             <Plus className="h-3.5 w-3.5 shrink-0" />
-            <span className="text-[11px] font-bold leading-tight">
+            <span className="text-[11px] font-normal leading-tight">
               Post a<br />Requirement
             </span>
           </div>
@@ -222,7 +388,7 @@ export function RealStartScreen() {
 
         {/* Your Workspace Menu */}
         <div>
-          <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+          <p className="mb-2 text-[9px] font-normal uppercase tracking-[0.12em] text-slate-400">
             Your Workspace
           </p>
           <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
@@ -236,7 +402,7 @@ export function RealStartScreen() {
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                   <div>
-                    <p className="text-[11px] font-semibold text-[#0B1420]">
+                    <p className="text-[11px] font-medium text-[#0B1420]">
                       {title}
                     </p>
                     <p className="text-[9px] text-slate-500">{desc}</p>
@@ -264,7 +430,7 @@ export function RealMarketplaceScreen() {
         <div className="flex items-center justify-between rounded-full border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs">
           <div className="flex items-center gap-2">
             <Search className="h-3.5 w-3.5 text-[#0B1420]" />
-            <span className="text-[10.5px] font-semibold text-[#0B1420]">
+            <span className="text-[10.5px] font-medium text-[#0B1420]">
               Jaipur · Residential
             </span>
           </div>
@@ -273,7 +439,7 @@ export function RealMarketplaceScreen() {
 
         {/* Properties / Enquiries Segmented Switcher */}
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/80 p-1 text-center text-[10px]">
-          <div className="rounded-lg bg-white py-1.5 font-bold text-[#0B1420] shadow-xs">
+          <div className="rounded-lg bg-white py-1.5 font-normal text-[#0B1420] shadow-xs">
             Properties (5.8k)
           </div>
           <div className="py-1.5 font-medium text-slate-500">
@@ -284,15 +450,15 @@ export function RealMarketplaceScreen() {
         {/* Real PropertyCard 1 */}
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2.5">
           <div className="relative h-[108px] rounded-xl bg-gradient-to-br from-[#182C46] to-[#0E1B2C] p-3 text-white">
-            <span className="inline-block rounded-full bg-v2-gold px-2 py-0.5 text-[8px] font-bold text-[#0B1420]">
+            <span className="inline-block rounded-full bg-v2-gold px-2 py-0.5 text-[8px] font-normal text-[#0B1420]">
               SALE · 30-DAY VERIFIED
             </span>
-            <p className="absolute bottom-2.5 left-3 font-display text-[16px] font-bold">
+            <p className="absolute bottom-2.5 left-3 font-display text-[16px] font-normal">
               ₹ 2.85 Cr
             </p>
           </div>
           <div className="mt-2.5 space-y-0.5">
-            <p className="font-display text-[12px] font-bold text-[#0B1420]">
+            <p className="font-display text-[12px] font-normal text-[#0B1420]">
               4 BHK Flat · Vaishali Nagar
             </p>
             <p className="text-[10px] text-slate-500">
@@ -304,14 +470,14 @@ export function RealMarketplaceScreen() {
         {/* Real PropertyCard 2 */}
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3">
           <div className="flex items-center justify-between">
-            <p className="text-[9.5px] font-bold uppercase tracking-wide text-[#B88228]">
+            <p className="text-[9.5px] font-normal uppercase tracking-wide text-[#B88228]">
               ₹ 4.90 Cr · Commercial Plot
             </p>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[8px] font-bold text-emerald-700">
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[8px] font-normal text-emerald-700">
               Verified
             </span>
           </div>
-          <p className="mt-1 font-display text-[11.5px] font-semibold text-[#0B1420]">
+          <p className="mt-1 font-display text-[11.5px] font-medium text-[#0B1420]">
             Corner Plot 500 Sq.Yd · Gurugram
           </p>
           <p className="mt-0.5 text-[9.5px] text-slate-500">
@@ -321,10 +487,10 @@ export function RealMarketplaceScreen() {
 
         {/* Real PropertyCard 3 */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-3">
-          <p className="text-[9.5px] font-bold uppercase tracking-wide text-[#B88228]">
+          <p className="text-[9.5px] font-normal uppercase tracking-wide text-[#B88228]">
             ₹ 1.95 Cr · Builder Floor
           </p>
-          <p className="mt-0.5 font-display text-[11.5px] font-semibold text-[#0B1420]">
+          <p className="mt-0.5 font-display text-[11.5px] font-medium text-[#0B1420]">
             3 BHK Ready Floor · Sector 50, Noida
           </p>
         </div>
@@ -351,12 +517,12 @@ export function RealCreationStartScreen() {
       <div className="space-y-3.5 px-3.5 pb-3 pt-2">
         <div className="flex items-center gap-2">
           <ArrowLeft className="h-3.5 w-3.5 text-[#0B1420]" />
-          <span className="font-display text-[14px] font-bold text-[#0B1420]">
+          <span className="font-display text-[14px] font-normal text-[#0B1420]">
             Post a Requirement
           </span>
         </div>
 
-        <p className="font-display text-[12px] font-semibold text-[#0B1420]">
+        <p className="font-display text-[12px] font-medium text-[#0B1420]">
           What does your client want to do?
         </p>
 
@@ -382,7 +548,7 @@ export function RealCreationStartScreen() {
                 <Icon className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-[11.5px] font-semibold text-[#0B1420]">
+                <p className="font-display text-[11.5px] font-medium text-[#0B1420]">
                   {title}
                 </p>
                 <p className="text-[9px] leading-snug text-slate-500">{hint}</p>
@@ -392,13 +558,13 @@ export function RealCreationStartScreen() {
           ))}
         </div>
 
-        <p className="text-[10px] font-semibold text-[#B88228]">
+        <p className="text-[10px] font-medium text-[#B88228]">
           View existing requirements →
         </p>
 
         {/* Updated dark navy "What you'll need" card */}
         <div className="rounded-2xl bg-[#101C30] p-3.5 text-white">
-          <p className="font-display text-[12px] font-semibold">
+          <p className="font-display text-[12px] font-medium">
             What you&apos;ll need
           </p>
           <ul className="mt-2.5 space-y-2">
@@ -427,16 +593,16 @@ export function RealProposalShieldScreen() {
     <>
       <div className="space-y-3.5 px-4 pb-3 pt-2 text-white">
         <div className="flex items-center justify-between">
-          <span className="font-display text-[13.5px] font-bold">
+          <span className="font-display text-[13.5px] font-normal">
             Requirement #BW-2491
           </span>
-          <span className="rounded-full bg-v2-gold/20 px-2.5 py-0.5 text-[8.5px] font-bold text-v2-gold">
+          <span className="rounded-full bg-v2-gold/20 px-2.5 py-0.5 text-[8.5px] font-normal text-v2-gold">
             URGENT
           </span>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#15263C] p-3.5">
-          <p className="font-display text-[12.5px] font-bold">
+          <p className="font-display text-[12.5px] font-normal">
             3 BHK Flat · Malviya Nagar, Jaipur
           </p>
           <p className="mt-1 text-[10.5px] text-v2-gold">
@@ -449,11 +615,11 @@ export function RealProposalShieldScreen() {
 
         {/* Contact Shield */}
         <div className="rounded-2xl border border-v2-gold/45 bg-v2-gold/10 p-3.5 text-center">
-          <div className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-v2-gold">
+          <div className="inline-flex items-center gap-1 text-[9px] font-normal uppercase tracking-wider text-v2-gold">
             <Lock className="h-3 w-3" />
             Contact Protected
           </div>
-          <p className="mt-1.5 font-display text-[17px] font-bold tracking-wider">
+          <p className="mt-1.5 font-display text-[17px] font-normal tracking-wider">
             +91 ••••• ••522
           </p>
           <p className="mt-0.5 text-[9.5px] text-slate-300">
@@ -464,7 +630,7 @@ export function RealProposalShieldScreen() {
         {/* Incoming Proposal 1 */}
         <div className="space-y-2.5 rounded-2xl border border-emerald-400/35 bg-[#15263C] p-3.5">
           <div>
-            <p className="font-display text-[12px] font-semibold">
+            <p className="font-display text-[12px] font-medium">
               Sandeep Yadav · Aadhaar Verified ✓
             </p>
             <p className="mt-0.5 text-[10px] text-slate-300">
@@ -472,10 +638,10 @@ export function RealProposalShieldScreen() {
             </p>
           </div>
           <div className="flex gap-2">
-            <div className="rounded-full bg-[#0B1522] px-3.5 py-2 text-[10px] font-semibold text-slate-400">
+            <div className="rounded-full bg-[#0B1522] px-3.5 py-2 text-[10px] font-medium text-slate-400">
               Decline
             </div>
-            <div className="flex-1 rounded-full bg-v2-gold py-2 text-center text-[10px] font-bold text-[#0B1420]">
+            <div className="flex-1 rounded-full bg-v2-gold py-2 text-center text-[10px] font-normal text-[#0B1420]">
               Approve Contact
             </div>
           </div>
@@ -483,7 +649,7 @@ export function RealProposalShieldScreen() {
 
         {/* Incoming Proposal 2 preview */}
         <div className="rounded-2xl border border-white/10 bg-[#112034] p-3">
-          <p className="font-display text-[11px] font-semibold text-white/90">
+          <p className="font-display text-[11px] font-medium text-white/90">
             Priya Verma · Aadhaar Verified ✓
           </p>
           <p className="mt-0.5 text-[9.5px] text-slate-400">
@@ -496,27 +662,3 @@ export function RealProposalShieldScreen() {
   );
 }
 
-/**
- * Live Incoming Requirement Alert for the peeking CTA Band iPhone
- */
-export function RealMatchAlertScreen() {
-  return (
-    <div className="space-y-3 px-3.5 pb-4 pt-2">
-      <div className="rounded-2xl border border-v2-gold/50 bg-[#0B1522] p-3.5 text-white">
-        <div className="flex items-center gap-1.5 text-[8.5px] font-bold uppercase tracking-wider text-v2-gold">
-          <Bell className="h-3 w-3" />
-          New Brokwise Requirement
-        </div>
-        <p className="mt-1.5 font-display text-[13px] font-bold leading-snug">
-          ₹ 2.1 Cr · 4 BHK Flat Needed
-        </p>
-        <p className="mt-0.5 text-[10px] text-slate-300">
-          Vaishali Nagar, Jaipur · Direct Buyer
-        </p>
-      </div>
-      <div className="rounded-full bg-[#C89233] py-2.5 text-center text-[10.5px] font-bold text-white">
-        Open in Brokwise App
-      </div>
-    </div>
-  );
-}

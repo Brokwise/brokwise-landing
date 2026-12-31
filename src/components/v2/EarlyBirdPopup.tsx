@@ -114,7 +114,7 @@ export default function EarlyBirdPopup() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-5 duration-200 animate-in fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-6 duration-200 animate-in fade-in"
       onClick={dismiss}
     >
       {/* Dimmed overlay */}
@@ -147,14 +147,14 @@ export default function EarlyBirdPopup() {
 
         <div className="relative">
           {/* Pulse-dot accent (matches the hero promo pill motif) */}
-          <span className="mx-auto mb-5 flex h-3 w-3">
+          <span className="mx-auto mb-6 flex h-3 w-3">
             <span className="absolute inline-flex h-3 w-3 animate-ping rounded-full bg-v2-gold opacity-60" />
             <span className="relative inline-flex h-3 w-3 rounded-full bg-v2-gold" />
           </span>
 
           <h2
             id="earlybird-title"
-            className="font-display text-3xl font-bold leading-tight text-v2-gold"
+            className="font-display text-3xl font-normal leading-tight text-v2-gold"
           >
             Early Bird is Live
           </h2>
@@ -166,7 +166,7 @@ export default function EarlyBirdPopup() {
           <Link
             href={REGISTER_URL}
             onClick={handleClaim}
-            className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-v2-gold px-7 py-3.5 text-base font-semibold text-v2-ink transition-all hover:bg-v2-gold-2 hover:scale-[1.02] active:scale-95"
+            className="v2-btn v2-btn-gold mt-8 inline-flex w-full items-center justify-center px-8 py-3 text-base font-medium"
           >
             Claim Offer
           </Link>

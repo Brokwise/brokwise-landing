@@ -2,12 +2,16 @@
 
 import { sendGTMEvent } from "@next/third-parties/google";
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Sparkles, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { v4 as uuidv4 } from "uuid";
 import { PLANS_FALLBACK, PublicPlan, fetchPlans, planDiscount } from "@/lib/plans";
 import { metaPixel } from "@/lib/fpixel";
 import { APP_URL } from "./content";
+// The count-up (and the animation library it needs) is fetched after the page has settled:
+// pricing is far below the fold and nothing counts until a visitor switches the billing period.
+// Until it arrives, amounts are plain text; null means "not loaded yet".
+let CountUp: typeof import("@/components/CountUp").default | null = null;
 
 type Term = "quarterly" | "annual";
 
@@ -61,47 +65,111 @@ function headlineSaving(plan: PublicPlan, byCode: Map<string, PublicPlan>): stri
   return `Save ${rupees(saving.saving)} (${saving.savingPercent.toFixed(1)}%) vs ${saving.multiple} x ${comparedTo}`;
 }
 
-/** The price, with the original price struck through beside it while the plan is on offer. */
+/**
+ * A number that counts to its new value when it changes (switching Quarterly / Annual).
+ * It only starts counting once its value has changed, so nothing animates just because
+ * pricing scrolled into view. `roll` is the odometer style used for the main price; its
+ * plain-text stand-in is boxed to the same height, so swapping the two never moves the card.
+ */
+function Counted({ value, prefix, roll }: { value: number; prefix?: string; roll?: boolean }) {
+  const [first] = useState(value);
+  const [changed, setChanged] = useState(false);
+  if (value !== first && !changed) setChanged(true);
+
+  if (!CountUp) {
+    return (
+      <span className={cn("tabular-nums", roll && "inline-block h-[1.2em] whitespace-pre align-top leading-[1.2em]")}>
+        {prefix}
+        {inr.format(value)}
+      </span>
+    );
+  }
+  return (
+    <CountUp
+      to={value}
+      from={first}
+      startWhen={changed}
+      prefix={prefix}
+      separator=","
+      duration={0.7}
+      mode={roll ? "roll" : "count"}
+      trigger="load"
+      className={roll ? "inline-block h-[1.2em] align-top leading-[1.2em]" : ""}
+    />
+  );
+}
+
+/**
+ * A rupee amount. CountUp groups digits in threes; from one lakh up, Indian grouping differs
+ * (1,00,000), so those amounts are shown as plain text instead of being counted.
+ */
+function Money({ value, roll }: { value: number; roll?: boolean }) {
+  if (value >= 100000) return <>{rupees(value)}</>;
+  return <Counted value={value} prefix="₹" roll={roll} />;
+}
+
+/**
+ * The price, with the original price struck through beside it while the plan is on offer.
+ * Colours inherit from the card, so this reads on the light cards and the dark featured one.
+ */
 function PriceCompare({ plan, size }: { plan: PublicPlan; size: "card" | "strip" }) {
   const discount = planDiscount(plan);
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      {discount && (
-        <s
-          className={cn(
-            "font-display font-semibold tabular-nums text-v2-ink/50 decoration-rose-500 decoration-2",
-            size === "card" ? "text-xl xl:text-2xl" : "text-xl",
-          )}
-        >
-          <span className="sr-only">Original price </span>
-          {rupees(plan.originalPriceInr!)}
-        </s>
-      )}
       <span
         className={cn(
-          "font-display font-bold tabular-nums text-v2-ink",
-          // Three cards share a row from lg; a step smaller there keeps both prices on one line.
-          size === "card" ? "text-4xl lg:text-[2rem] xl:text-4xl" : "text-3xl",
+          "font-display font-normal tabular-nums leading-none",
+          size === "card" ? "text-4xl xl:text-5xl" : "text-3xl",
         )}
       >
         {discount && <span className="sr-only">Launch price </span>}
-        {rupees(plan.priceInr)}
+        <Money value={plan.priceInr} roll />
+      </span>
+      {discount && (
+        <s className="font-display text-base font-normal tabular-nums opacity-45 decoration-rose-500 decoration-1">
+          <span className="sr-only">Original price </span>
+          {/* counted as plain text: rolling digits are separate boxes and would lose the strike-through */}
+          <Money value={plan.originalPriceInr!} />
+        </s>
+      )}
+    </div>
+  );
+}
+
+/** "77% off  You save ₹11,500" while the plan is on offer. */
+function DiscountLine({ plan, dark, className }: { plan: PublicPlan; dark?: boolean; className?: string }) {
+  const discount = planDiscount(plan);
+  if (!discount) return null;
+  return (
+    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs", className)}>
+      <span className="rounded-full bg-emerald-600 px-2 py-1 font-medium leading-none text-white">
+        <Counted value={discount.percent} />% off
+      </span>
+      <span className={dark ? "text-emerald-300" : "text-emerald-700"}>
+        You save <Money value={discount.saving} />
       </span>
     </div>
   );
 }
 
-/** "77% OFF  You save ₹11,500" while the plan is on offer. */
-function DiscountLine({ plan, className }: { plan: PublicPlan; className?: string }) {
-  const discount = planDiscount(plan);
-  if (!discount) return null;
+/** One allowance row. The quantity leads, so plans compare at a glance down each card. */
+function FeatureRow({ label, included, dark }: { label: string; included: boolean; dark?: boolean }) {
+  const [, quantity, rest] = label.match(/^([\d,]+)\s(.+)$/) ?? [null, null, label];
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
-      <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">
-        {discount.percent}% OFF
+    <li className={cn("flex items-center gap-3 text-sm", !included && "opacity-45")}>
+      <span
+        className={cn(
+          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
+          !included ? "border border-current" : dark ? "bg-v2-gold text-v2-ink" : "bg-v2-ink text-white",
+        )}
+      >
+        {included ? <Check className="h-3 w-3" strokeWidth={3} /> : <X className="h-3 w-3" strokeWidth={3} />}
       </span>
-      <span className="text-sm font-semibold text-emerald-700">You save {rupees(discount.saving)}</span>
-    </div>
+      <span>
+        {quantity && <span className="font-medium tabular-nums">{quantity} </span>}
+        <span className="opacity-70">{rest}</span>
+      </span>
+    </li>
   );
 }
 
@@ -124,6 +192,23 @@ function features(plan: PublicPlan): { label: string; included: boolean }[] {
 export default function Pricing() {
   const [term, setTerm] = useState<Term>("quarterly");
   const [plans, setPlans] = useState<PublicPlan[]>(PLANS_FALLBACK);
+
+  // Fetch the count-up code once the page has settled, then re-render so every amount uses it.
+  const [, setCountUpReady] = useState(Boolean(CountUp));
+  useEffect(() => {
+    if (CountUp) return;
+    let alive = true;
+    const id = window.setTimeout(() => {
+      import("@/components/CountUp").then((m) => {
+        CountUp = m.default;
+        if (alive) setCountUpReady(true);
+      });
+    }, 2500);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -156,124 +241,113 @@ export default function Pricing() {
 
   return (
     <section id="pricing" className="bg-v2-paper py-20 md:py-28">
-      <div className="mx-auto max-w-6xl px-4 md:px-8">
-        <div className="mx-auto max-w-3xl text-center">
+      <div className="mx-auto max-w-6xl px-6 md:px-8">
+        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
           {maxPercentOff > 0 && (
-            <span className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-v2-gold/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-v2-gold-2">
-              <Sparkles className="h-3.5 w-3.5" />
-              New launch pricing
+            <span className="v2-tile mb-6 inline-flex items-center gap-3 !rounded-full py-1 pl-1 pr-4 text-sm text-v2-ink">
+              <span className="v2-gold-chip rounded-full px-3 py-1 text-xs font-medium leading-tight">New</span>
+              Launch pricing: up to {maxPercentOff}% off
             </span>
           )}
-          <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-v2-ink md:text-5xl">
+          <h2 className="font-display text-3xl font-normal leading-tight tracking-tight text-v2-ink md:text-5xl">
             Choose Your Plan
           </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-base text-v2-ink/60">
-            {maxPercentOff > 0 ? (
-              <span className="block font-medium text-v2-ink/80">
-                Introducing our new pricing: up to {maxPercentOff}% off the original prices.
-              </span>
-            ) : (
-              "Simple membership plans with clear allowances. "
-            )}
-            All prices are shown before 18% GST.
-          </p>
+          {maxPercentOff === 0 && (
+            <p className="mt-4 text-base text-v2-ink/60">Simple membership plans with clear allowances.</p>
+          )}
 
-          <div className="mt-8 flex flex-col items-center gap-4">
-            <div
-              role="group"
-              aria-label="Billing period"
-              className="inline-flex gap-1 rounded-full border border-v2-ink/10 bg-v2-paper-2 p-1"
-            >
-              {TERMS.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTerm(t)}
-                  aria-pressed={term === t}
-                  className={cn(
-                    "rounded-full px-5 py-2 text-sm font-semibold transition-colors md:px-7",
-                    term === t
-                      ? "bg-v2-gold text-v2-ink shadow-sm"
-                      : "text-v2-ink/55 hover:text-v2-ink",
-                  )}
-                >
-                  {TERM_LABELS[t]}
-                </button>
-              ))}
-            </div>
-            <p className="text-sm font-medium text-v2-gold-2">{TERM_SUBTITLES[term]}</p>
+          <div
+            role="group"
+            aria-label="Billing period"
+            className="mt-8 inline-flex rounded-full bg-v2-ink/5 p-1 shadow-[inset_0_1px_2px_rgba(11,20,32,0.08)]"
+          >
+            {TERMS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTerm(t)}
+                aria-pressed={term === t}
+                className={cn(
+                  "rounded-full border px-6 py-2 text-sm font-medium transition-colors md:px-8",
+                  term === t ? "v2-tile !rounded-full text-v2-ink" : "border-transparent text-v2-ink/55 hover:text-v2-ink",
+                )}
+              >
+                {TERM_LABELS[t]}
+              </button>
+            ))}
           </div>
+          <p className="mt-4 text-sm text-v2-ink/60">{TERM_SUBTITLES[term]}</p>
         </div>
 
-        <div className="mx-auto mt-12 grid max-w-md gap-6 lg:max-w-none lg:grid-cols-3">
-          {cards.map((plan) => {
+        {/* Each card: a price panel inset at the top, the allowances, then the action.
+            The badged plan is the dark card, so the eye lands on it first. */}
+        <div className="mx-auto mt-12 grid max-w-md gap-4 lg:max-w-none lg:grid-cols-3">
+          {cards.map((plan, slot) => {
             // During an offer the discount line replaces the plan-vs-plan saving.
             const onOffer = planDiscount(plan) !== null;
             const saving = onOffer ? null : headlineSaving(plan, byCode);
             const badge = plan.badge ? BADGE_LABELS[plan.badge] : null;
+            const dark = Boolean(badge);
 
             return (
               <div
-                key={plan.code}
+                // keyed by position, not plan: switching the billing period keeps the same card
+                // mounted, so its amounts count from the old values to the new ones
+                key={slot}
                 className={cn(
-                  "relative flex flex-col overflow-hidden rounded-3xl border bg-v2-paper-2 p-6 md:p-8",
-                  badge
-                    ? "border-v2-gold shadow-[0_24px_60px_-30px_rgba(11,21,34,0.4)]"
-                    : "border-black/5",
+                  "flex flex-col p-2",
+                  dark
+                    ? "rounded-[28px] border border-v2-gold/50 bg-v2-navy text-white shadow-[0_32px_56px_-28px_rgba(6,11,19,0.7)]"
+                    : "v2-bento text-v2-ink",
                 )}
               >
-                {badge && (
-                  <span className="absolute right-0 top-0 rounded-bl-2xl bg-v2-gold px-4 py-1.5 text-xs font-bold text-v2-ink">
-                    {badge}
-                  </span>
-                )}
-
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-v2-ink/50">
-                  {plan.name}
-                </h3>
-
-                <div className="mt-3">
-                  <PriceCompare plan={plan} size="card" />
-                </div>
-                <p className="mt-1 text-sm text-v2-ink/50">+ GST / {validityLabel(plan.validityDays)}</p>
-
-                {/* Reserved so the feature lists line up across the row of cards. */}
-                {/* An offer line is one row; the plan-vs-plan saving can wrap to two. */}
-                <div className={maxPercentOff > 0 ? "lg:min-h-[3.5rem]" : "lg:min-h-[5.5rem]"}>
-                  {plan.effectivePerMonth !== null && plan.validityDays > 30 && (
-                    <p className="mt-1 text-sm font-medium text-v2-ink/70">
-                      Effective {rupees(plan.effectivePerMonth)} / month
-                    </p>
+                <div
+                  className={cn(
+                    "p-6",
+                    dark ? "rounded-[20px] bg-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" : "v2-stage",
                   )}
-
-                  <DiscountLine plan={plan} className="mt-3" />
-                  {saving && (
-                    <p className="mt-3 inline-block rounded-xl bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700">
-                      {saving}
-                    </p>
-                  )}
-                </div>
-
-                <ul className="mt-6 mb-4 flex-1 space-y-3.5">
-                  {features(plan).map((f) => (
-                    <li key={f.label} className="flex items-start gap-3 text-sm text-v2-ink/75">
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-v2-gold/20 text-v2-gold-2">
-                        <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                >
+                  <div className="flex min-h-6 items-center justify-between gap-2">
+                    <h3 className="text-sm font-medium">{plan.name}</h3>
+                    {badge && (
+                      <span className="v2-gold-chip rounded-full px-3 py-1 text-[11px] font-medium leading-none">
+                        {badge}
                       </span>
-                      {f.label}
-                    </li>
+                    )}
+                  </div>
+
+                  <div className="mt-6">
+                    <PriceCompare plan={plan} size="card" />
+                  </div>
+                  <p className="mt-3 text-sm opacity-60">
+                    + GST / {validityLabel(plan.validityDays)}
+                    {plan.effectivePerMonth !== null && plan.validityDays > 30 && (
+                      <>
+                        {" "}
+                        · <Money value={plan.effectivePerMonth} /> a month
+                      </>
+                    )}
+                  </p>
+
+                  {/* Reserved so the allowance lists line up across the row of cards:
+                      an offer line is one row; the plan-vs-plan saving can wrap to two. */}
+                  <div className={cn("mt-4", maxPercentOff > 0 ? "lg:min-h-6" : "lg:min-h-12")}>
+                    <DiscountLine plan={plan} dark={dark} />
+                    {saving && (
+                      <p className={cn("text-xs", dark ? "text-emerald-300" : "text-emerald-700")}>{saving}</p>
+                    )}
+                  </div>
+                </div>
+
+                <ul className="flex-1 space-y-3 px-4 py-6">
+                  {features(plan).map((f) => (
+                    <FeatureRow key={f.label} {...f} dark={dark} />
                   ))}
                 </ul>
-                <p className="mb-6 text-xs text-v2-ink/45">Allowances apply per plan period.</p>
 
                 <button
                   onClick={() => checkout(plan)}
-                  className={cn(
-                    "mt-auto w-full rounded-full py-3 text-sm font-semibold transition-all active:scale-95",
-                    badge
-                      ? "bg-v2-gold text-v2-ink hover:bg-v2-gold-2"
-                      : "border border-v2-ink/15 text-v2-ink hover:bg-v2-ink hover:text-white",
-                  )}
+                  className={cn("v2-btn w-full py-3 text-sm font-medium", dark ? "v2-btn-gold" : "v2-btn-light")}
                 >
                   Get {plan.name}
                 </button>
@@ -283,39 +357,50 @@ export default function Pricing() {
         </div>
 
         {starter && (
-          <div className="mt-8 flex flex-col gap-5 rounded-3xl border border-black/5 bg-v2-paper-2 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="v2-bento mt-4 flex flex-col gap-6 p-6 text-v2-ink md:flex-row md:items-center md:justify-between md:p-8">
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-v2-ink/50">
-                {starter.name} - one-time intro
-              </h3>
-              <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <PriceCompare plan={starter} size="strip" />
-                <span className="text-sm text-v2-ink/50">
-                  + GST / {validityLabel(starter.validityDays)}, one-time
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-medium">{starter.name}</h3>
+                <span className="rounded-full bg-v2-ink/5 px-2 py-1 text-[11px] leading-none text-v2-ink/60">
+                  One-time intro
                 </span>
               </div>
-              <DiscountLine plan={starter} className="mt-2" />
-              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-v2-ink/70">
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <PriceCompare plan={starter} size="strip" />
+                <span className="text-sm text-v2-ink/60">+ GST / {validityLabel(starter.validityDays)}</span>
+                <DiscountLine plan={starter} />
+              </div>
+              <ul className="mt-4 flex flex-wrap gap-2 text-xs">
                 {features(starter).map((f) => (
-                  <li key={f.label} className="flex items-center gap-1.5">
-                    {f.included ? (
-                      <Check className="h-3.5 w-3.5 shrink-0 text-v2-gold-2" strokeWidth={3} />
-                    ) : (
-                      <X className="h-3.5 w-3.5 shrink-0 text-v2-ink/35" strokeWidth={3} />
+                  <li
+                    key={f.label}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full px-3 py-1.5 leading-none",
+                      f.included ? "bg-v2-ink/5 text-v2-ink" : "text-v2-ink/40",
                     )}
-                    <span className={f.included ? undefined : "text-v2-ink/45"}>{f.label}</span>
+                  >
+                    {f.included ? (
+                      <Check className="h-3 w-3 shrink-0" strokeWidth={3} />
+                    ) : (
+                      <X className="h-3 w-3 shrink-0" strokeWidth={3} />
+                    )}
+                    {f.label}
                   </li>
                 ))}
               </ul>
             </div>
             <button
               onClick={() => checkout(starter)}
-              className="w-full shrink-0 rounded-full border border-v2-ink/15 px-8 py-3 text-sm font-semibold text-v2-ink transition-all hover:bg-v2-ink hover:text-white active:scale-95 md:w-auto"
+              className="v2-btn v2-btn-light w-full shrink-0 px-8 py-3 text-sm font-medium md:w-auto"
             >
               Get {starter.name}
             </button>
           </div>
         )}
+
+        <p className="mt-6 text-center text-xs text-v2-ink/50">
+          All prices are shown before 18% GST. Allowances apply per plan period.
+        </p>
       </div>
     </section>
   );

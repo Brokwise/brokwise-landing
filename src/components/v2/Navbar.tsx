@@ -45,21 +45,23 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
     <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4">
       <nav
         className={cn(
-          "pointer-events-auto relative z-50 mt-3 flex w-full max-w-6xl items-center justify-between rounded-full border px-4 py-2.5 transition-all duration-300 md:mt-5 md:px-6",
+          "pointer-events-auto relative z-50 mt-3 flex w-full max-w-6xl items-center justify-between rounded-full border px-4 py-2.5 transition-all duration-300 md:mt-6 md:px-6",
           scrolled
-            ? "border-white/10 bg-v2-navy/85 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+            ? // no backdrop blur once the page is moving under the bar: a blur behind a fixed element
+              // is recomputed on every scroll frame, and at this opacity it would barely show
+              "border-white/10 bg-v2-navy/95 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)]"
             : "border-white/10 bg-v2-navy/50 backdrop-blur-md",
         )}
       >
         <Link href="/" className="flex items-center gap-2">
           <Image
-            src="/logo.webp"
+            src="/brokwise-logo.webp"
             alt="Brokwise Logo"
             width={32}
             height={32}
             className="h-8 w-8 rounded-full"
           />
-          <span className="font-display text-xl font-bold tracking-tight text-v2-gold md:text-2xl">
+          <span className="font-display text-xl font-normal tracking-tight text-v2-gold md:text-2xl">
             Brokwise
           </span>
         </Link>
@@ -83,14 +85,14 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
           <Link
             href={REGISTER_URL}
             onClick={() => trackSignup("v2_nav_desktop")}
-            className="hidden rounded-full bg-v2-gold px-5 py-2 text-sm font-semibold text-v2-ink transition-all hover:bg-v2-gold-2 hover:scale-[1.03] lg:inline-flex"
+            className="v2-btn v2-btn-gold v2-btn-sm hidden px-6 py-2 text-sm font-medium lg:inline-flex"
           >
             Join Now
           </Link>
           <button
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle menu"
-            className="rounded-full p-1.5 text-v2-gold transition-colors hover:bg-white/5 lg:hidden"
+            className="rounded-full p-2 text-v2-gold transition-colors hover:bg-white/5 lg:hidden"
           >
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -100,7 +102,7 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
       {/* Mobile overlay */}
       <div
         className={cn(
-          "pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 bg-v2-navy/95 backdrop-blur-xl transition-opacity duration-300 lg:hidden",
+          "pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 bg-v2-navy/95 transition-opacity duration-300 lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
@@ -120,7 +122,7 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
             trackSignup("v2_nav_mobile");
             setOpen(false);
           }}
-          className="mt-2 rounded-full bg-v2-gold px-8 py-3 text-lg font-semibold text-v2-ink"
+          className="v2-btn v2-btn-gold mt-2 px-8 py-3 text-lg font-medium"
         >
           Join Now
         </Link>

@@ -12,14 +12,48 @@ import {
   RealMarketplaceScreen,
   RealStartScreen,
 } from "./MobileScreens";
+import Aurora from "./Aurora";
+import SplitText from "@/components/SplitText";
+import ShinyText from "@/components/ShinyText";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_PROMO = {
   enabled: true,
   label: "Free early bird offer is on",
 };
 
+// The entrance, in milliseconds after the fonts are ready. The first heading line starts at 0.
+const ENTRANCE: [stage: number, at: number][] = [
+  [1, 450], // second heading line
+  [2, 1100], // bullets, buttons, rating
+  [3, 1600], // phones rise in
+];
+
 export default function Hero() {
   const [promo, setPromo] = useState(DEFAULT_PROMO);
+  // How far the entrance has got (see ENTRANCE). Everything after the heading waits for its stage.
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const timers: number[] = [];
+    (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (!alive) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setStage(3);
+      ENTRANCE.forEach(([next, at]) => timers.push(window.setTimeout(() => setStage(next), at)));
+    });
+    return () => {
+      alive = false;
+      timers.forEach(clearTimeout);
+    };
+  }, []);
+
+  // Fades and lifts an element in once the entrance reaches `at`.
+  const reveal = (at: number) =>
+    cn(
+      "transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none",
+      stage >= at ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+    );
 
   useEffect(() => {
     (async () => {
@@ -48,57 +82,50 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative z-10 bg-gradient-to-b from-[#040B14] via-[#081220] to-v2-navy text-white">
-      {/* Subtle architectural sweeping dashed Bezier arc (Thrive-inspired restraint) */}
-      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <svg
-          className="absolute left-1/2 top-10 w-[1440px] max-w-none -translate-x-1/2 opacity-90"
-          viewBox="0 0 1440 720"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M -60 440 C 180 410, 260 120, 520 150 C 710 172, 690 360, 860 320 C 1060 272, 1180 110, 1500 180"
-            stroke="#E8B662"
-            strokeOpacity="0.22"
-            strokeWidth="1.5"
-            strokeDasharray="6 8"
-            strokeLinecap="round"
-          />
-          <path
-            d="M -40 580 C 260 520, 460 660, 720 620 C 980 580, 1180 480, 1500 540"
-            stroke="#D7E3F4"
-            strokeOpacity="0.09"
-            strokeWidth="1"
-            strokeDasharray="4 7"
-          />
-        </svg>
+    <section className="relative z-10 bg-gradient-to-b from-[#020408] via-[#04070D] to-v2-navy text-white">
+      {/* Present from the first frame; it is not part of the entrance */}
+      <Aurora variant="curtain" />
 
-        {/* Soft radial spotlight behind the center pedestal phone */}
-        <div className="absolute left-1/2 top-[440px] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,182,98,0.18)_0%,rgba(232,182,98,0)_70%)]" />
-      </div>
-
-      <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-28 md:px-8 md:pb-20 md:pt-36">
+      <div className="relative z-10 mx-auto max-w-6xl px-6 pb-10 pt-28 md:px-8 md:pb-20 md:pt-36">
         {/* Centered vertical symmetry header stack */}
-        <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+        <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {promo.enabled && (
-            <div className="mb-6 inline-flex items-center gap-2.5 rounded-full border border-v2-gold/40 bg-v2-gold/10 px-4 py-1.5 text-xs font-semibold text-v2-gold sm:text-sm">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-v2-gold opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-v2-gold" />
+            <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-4 text-xs text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md sm:text-sm">
+              <span className="rounded-full bg-v2-gold px-3 py-1 font-medium leading-tight text-v2-ink">
+                New
               </span>
-              {promo.label}
+              <ShinyText text={promo.label} color="rgba(255,255,255,0.8)" shineColor="#F3CD86" speed={2.5} delay={1.5} />
             </div>
           )}
 
-          <h1 className="font-display text-[2.4rem] font-bold leading-[1.06] tracking-tight sm:text-5xl md:text-[3.75rem]">
-            <span className="text-v2-mist">India&apos;s Verified Network for</span>
+          <h1 className="font-display text-[2.5rem] font-normal leading-[1.04] tracking-tight sm:text-5xl md:text-6xl lg:text-[4.25rem]">
+            {/* Letters rise in one after another; the second line follows the first.
+                Until its turn the second line is an invisible copy, so nothing shifts. */}
+            <SplitText
+              tag="span"
+              text="India's Verified Network for"
+              className="text-v2-mist"
+              trigger="load"
+              delay={22}
+              duration={0.7}
+            />
             <br />
-            <span className="text-v2-gold">Real Estate Brokers.</span>
+            {stage >= 1 ? (
+              <SplitText
+                tag="span"
+                text="Real Estate Brokers."
+                className="text-v2-gold"
+                trigger="load"
+                delay={22}
+                duration={0.7}
+              />
+            ) : (
+              <span className="invisible inline-block">Real Estate Brokers.</span>
+            )}
           </h1>
 
           {/* Compact horizontal trust bullets */}
-          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-sm text-white/85">
+          <ul className={cn("mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/85", reveal(2))}>
             {HERO_BULLETS.map((b) => (
               <li key={b} className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-v2-gold" />
@@ -108,7 +135,7 @@ export default function Hero() {
           </ul>
 
           {/* Dual CTAs */}
-          <div className="mt-8 flex flex-col gap-3.5 sm:flex-row">
+          <div className={cn("mt-8 flex flex-col gap-4 delay-100 sm:flex-row", reveal(2))}>
             <button
               type="button"
               data-cal-namespace={CAL.namespace}
@@ -122,7 +149,7 @@ export default function Hero() {
                   { placement: "v2_hero" },
                 )
               }
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-v2-gold px-7 py-3.5 text-base font-semibold text-v2-ink transition-all hover:scale-[1.02] hover:bg-v2-gold-2 active:scale-95"
+              className="v2-btn v2-btn-gold group inline-flex items-center justify-center gap-2 px-8 py-3 text-base font-medium"
             >
               <CalendarDays className="h-5 w-5" />
               Request a Live Demo
@@ -137,7 +164,7 @@ export default function Hero() {
                   { placement: "v2_hero" },
                 )
               }
-              className="group inline-flex items-center justify-center gap-2 rounded-full border border-v2-gold/40 bg-white/5 px-7 py-3.5 text-base font-semibold text-v2-gold transition-all hover:border-v2-gold/70 hover:bg-v2-gold/10 active:scale-95"
+              className="v2-btn v2-btn-ghost group inline-flex items-center justify-center gap-2 px-8 py-3 text-base font-medium text-v2-gold"
             >
               <UserPlus className="h-5 w-5" />
               Join Now
@@ -145,46 +172,63 @@ export default function Hero() {
           </div>
 
           {/* Social proof */}
-          <div className="mt-6 flex items-center justify-center gap-2.5">
-            <div className="flex gap-0.5">
+          <div className={cn("mt-6 flex items-center justify-center gap-2 delay-200", reveal(2))}>
+            <div className="flex gap-1">
               {Array.from({ length: 4 }).map((_, i) => (
                 <Star key={i} className="h-4 w-4 fill-v2-gold text-v2-gold" />
               ))}
               <StarHalf className="h-4 w-4 fill-v2-gold text-v2-gold" />
             </div>
-            <span className="text-xs font-semibold text-white/75 sm:text-sm">
+            <span className="text-xs font-medium text-white/75 sm:text-sm">
               Trusted by top brokers across India
             </span>
           </div>
         </div>
 
         {/* Non-overlapping 3-Phone Centered Podium (Thrive App-inspired symmetry) */}
-        <div className="relative mx-auto mt-12 max-w-5xl overflow-hidden pb-4">
-          <div className="flex items-end justify-center gap-6 lg:gap-9">
+        {/* Phones are solid and sit above the aurora (no fade or clip, so the light never shows through them) */}
+        <div className="relative z-10 mx-auto max-w-5xl pb-4 pt-12">
+          <div className="flex items-end justify-center gap-6 lg:gap-10">
             {/* Left Recessed Phone — Real Marketplace Feed */}
-            <div className="hidden w-[268px] shrink-0 translate-y-10 lg:block">
-              <IPhoneFrame>
+            <div
+              className={cn("hidden w-[268px] shrink-0 translate-y-10 lg:block", stage >= 3 ? "v2-phone-rise" : "opacity-0")}
+              style={{ "--d": "0.25s" } as React.CSSProperties}
+            >
+              {/* Starts tucked behind the centre phone, then fans out and rises on scroll */}
+              <IPhoneFrame
+                tilt={{ x: 8, y: 40, z: -7, tx: 24, ty: 12, tz: -45, s: 0.9 }}
+                tiltTo={{ x: 0, y: 6, z: 0, tx: -6, ty: -12, tz: 0, s: 1 }}
+                scrollEnd="bottom bottom"
+              >
                 <RealMarketplaceScreen />
               </IPhoneFrame>
             </div>
 
             {/* Center Elevated Pedestal Phone — Real StartScreenView */}
-            <div className="w-[290px] shrink-0 sm:w-[318px]">
-              <IPhoneFrame featured>
+            <div className={cn("relative z-10 w-[290px] shrink-0 sm:w-[318px]", stage >= 3 ? "v2-phone-rise" : "opacity-0")}>
+              <IPhoneFrame
+                tilt={{ x: 16, s: 0.96 }}
+                tiltTo={{ x: -6, ty: -8, s: 1.06 }}
+                scrollEnd="bottom bottom"
+              >
                 <RealStartScreen />
               </IPhoneFrame>
             </div>
 
             {/* Right Recessed Phone — Real CreationStart (Post a Requirement) */}
-            <div className="hidden w-[268px] shrink-0 translate-y-10 lg:block">
-              <IPhoneFrame>
+            <div
+              className={cn("hidden w-[268px] shrink-0 translate-y-10 lg:block", stage >= 3 ? "v2-phone-rise" : "opacity-0")}
+              style={{ "--d": "0.25s" } as React.CSSProperties}
+            >
+              <IPhoneFrame
+                tilt={{ x: 8, y: -40, z: 7, tx: -24, ty: 12, tz: -45, s: 0.9 }}
+                tiltTo={{ x: 0, y: -6, z: 0, tx: 6, ty: -12, tz: 0, s: 1 }}
+                scrollEnd="bottom bottom"
+              >
                 <RealCreationStartScreen />
               </IPhoneFrame>
             </div>
           </div>
-
-          {/* Subtle bottom fade into navy so the podium blends cleanly above the Stats Bar */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-v2-navy via-v2-navy/70 to-transparent" />
         </div>
 
         {/*
@@ -196,20 +240,20 @@ export default function Hero() {
       </div>
 
       {/* Stats bar */}
-      <div className="relative z-20 px-5 pb-6 md:absolute md:inset-x-0 md:bottom-0 md:translate-y-1/2 md:px-0 md:pb-0">
+      <div className="relative z-20 px-6 pb-6 md:absolute md:inset-x-0 md:bottom-0 md:translate-y-1/2 md:px-0 md:pb-0">
         <div className="mx-auto max-w-6xl md:px-8">
           <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md md:grid-cols-4">
             {STATS.map((s) => (
               <div
                 key={s.label}
-                className="flex flex-col items-center gap-2.5 bg-v2-navy-2/85 px-4 py-5 text-center lg:flex-row lg:gap-3.5 lg:px-6 lg:py-6 lg:text-left"
+                className="flex flex-col items-center gap-2 bg-v2-navy-2/85 px-4 py-6 text-center lg:flex-row lg:gap-4 lg:px-6 lg:py-6 lg:text-left"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.06] lg:h-12 lg:w-12">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.icon} alt="" className="h-5 w-5 lg:h-6 lg:w-6" />
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-display text-xl font-bold leading-tight text-v2-gold sm:text-2xl lg:text-3xl">
+                  <span className="font-display text-xl font-normal leading-tight text-v2-gold sm:text-2xl lg:text-3xl">
                     {s.value}
                   </span>
                   <span className="text-xs leading-snug text-white/60 sm:text-sm">
