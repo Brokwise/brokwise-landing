@@ -1,4 +1,3 @@
-import SmoothScrolling from "@/components/smooth-scrolling";
 import { Public_Sans, Playfair_Display, Sora } from "next/font/google";
 import "./globals.css";
 import SiteNav from "@/components/site-nav";
@@ -81,16 +80,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <FacebookPixel nonce={nonce} />
 
         <PostHogProvider>
-          <SmoothScrolling>
-            {/* External src scripts are covered by the domain allowlist in CSP — no nonce needed */}
-            <Script
-              src="https://www.aura.build/FxFilter.js"
-              strategy="afterInteractive"
-            />
-            <SiteNav />
-            {children}
-            <LayoutFooter />
-          </SmoothScrolling>
+          {/* External src scripts are covered by the domain allowlist in CSP — no nonce needed */}
+          <Script
+            src="https://www.aura.build/FxFilter.js"
+            strategy="afterInteractive"
+          />
+          <SiteNav />
+          {children}
+          <LayoutFooter />
         </PostHogProvider>
       </body>
     </html>

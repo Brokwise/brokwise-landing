@@ -69,8 +69,8 @@ function PriceCompare({ plan, size }: { plan: PublicPlan; size: "card" | "strip"
       {discount && (
         <s
           className={cn(
-            "font-display font-semibold tabular-nums text-v2-ink/50 decoration-rose-500 decoration-2",
-            size === "card" ? "text-xl xl:text-2xl" : "text-xl",
+            "font-display font-normal tabular-nums text-v2-ink/45 decoration-rose-500 decoration-1",
+            size === "card" ? "text-base xl:text-lg" : "text-base",
           )}
         >
           <span className="sr-only">Original price </span>
@@ -79,9 +79,9 @@ function PriceCompare({ plan, size }: { plan: PublicPlan; size: "card" | "strip"
       )}
       <span
         className={cn(
-          "font-display font-bold tabular-nums text-v2-ink",
+          "font-display font-normal tabular-nums text-v2-ink",
           // Three cards share a row from lg; a step smaller there keeps both prices on one line.
-          size === "card" ? "text-4xl lg:text-[2rem] xl:text-4xl" : "text-3xl",
+          size === "card" ? "text-4xl xl:text-5xl" : "text-3xl",
         )}
       >
         {discount && <span className="sr-only">Launch price </span>}
@@ -97,10 +97,10 @@ function DiscountLine({ plan, className }: { plan: PublicPlan; className?: strin
   if (!discount) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
-      <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">
+      <span className="rounded-md bg-emerald-600 px-2 py-1 text-xs font-normal text-white">
         {discount.percent}% OFF
       </span>
-      <span className="text-sm font-semibold text-emerald-700">You save {rupees(discount.saving)}</span>
+      <span className="text-sm font-medium text-emerald-700">You save {rupees(discount.saving)}</span>
     </div>
   );
 }
@@ -156,18 +156,18 @@ export default function Pricing() {
 
   return (
     <section id="pricing" className="bg-v2-paper py-20 md:py-28">
-      <div className="mx-auto max-w-6xl px-4 md:px-8">
+      <div className="mx-auto max-w-6xl px-6 md:px-8">
         <div className="mx-auto max-w-3xl text-center">
           {maxPercentOff > 0 && (
-            <span className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-v2-gold/15 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-v2-gold-2">
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-v2-gold/15 px-4 py-2 text-xs font-normal uppercase tracking-wider text-v2-gold-2">
               <Sparkles className="h-3.5 w-3.5" />
               New launch pricing
             </span>
           )}
-          <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-v2-ink md:text-5xl">
+          <h2 className="font-display text-3xl font-normal leading-tight tracking-tight text-v2-ink md:text-5xl">
             Choose Your Plan
           </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-base text-v2-ink/60">
+          <p className="mx-auto mt-6 max-w-2xl text-base text-v2-ink/60">
             {maxPercentOff > 0 ? (
               <span className="block font-medium text-v2-ink/80">
                 Introducing our new pricing: up to {maxPercentOff}% off the original prices.
@@ -191,7 +191,7 @@ export default function Pricing() {
                   onClick={() => setTerm(t)}
                   aria-pressed={term === t}
                   className={cn(
-                    "rounded-full px-5 py-2 text-sm font-semibold transition-colors md:px-7",
+                    "rounded-full px-6 py-2 text-sm font-medium transition-colors md:px-8",
                     term === t
                       ? "bg-v2-gold text-v2-ink shadow-sm"
                       : "text-v2-ink/55 hover:text-v2-ink",
@@ -223,12 +223,12 @@ export default function Pricing() {
                 )}
               >
                 {badge && (
-                  <span className="absolute right-0 top-0 rounded-bl-2xl bg-v2-gold px-4 py-1.5 text-xs font-bold text-v2-ink">
+                  <span className="absolute right-0 top-0 rounded-bl-2xl bg-v2-gold px-4 py-1 text-xs font-normal text-v2-ink">
                     {badge}
                   </span>
                 )}
 
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-v2-ink/50">
+                <h3 className="text-sm font-medium uppercase tracking-wide text-v2-ink/50">
                   {plan.name}
                 </h3>
 
@@ -248,13 +248,13 @@ export default function Pricing() {
 
                   <DiscountLine plan={plan} className="mt-3" />
                   {saving && (
-                    <p className="mt-3 inline-block rounded-xl bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700">
+                    <p className="mt-3 inline-block rounded-xl bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700">
                       {saving}
                     </p>
                   )}
                 </div>
 
-                <ul className="mt-6 mb-4 flex-1 space-y-3.5">
+                <ul className="mt-6 mb-4 flex-1 space-y-4">
                   {features(plan).map((f) => (
                     <li key={f.label} className="flex items-start gap-3 text-sm text-v2-ink/75">
                       <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-v2-gold/20 text-v2-gold-2">
@@ -269,7 +269,7 @@ export default function Pricing() {
                 <button
                   onClick={() => checkout(plan)}
                   className={cn(
-                    "mt-auto w-full rounded-full py-3 text-sm font-semibold transition-all active:scale-95",
+                    "mt-auto w-full rounded-full py-3 text-sm font-medium transition-all active:scale-95",
                     badge
                       ? "bg-v2-gold text-v2-ink hover:bg-v2-gold-2"
                       : "border border-v2-ink/15 text-v2-ink hover:bg-v2-ink hover:text-white",
@@ -283,9 +283,9 @@ export default function Pricing() {
         </div>
 
         {starter && (
-          <div className="mt-8 flex flex-col gap-5 rounded-3xl border border-black/5 bg-v2-paper-2 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="mt-8 flex flex-col gap-6 rounded-3xl border border-black/5 bg-v2-paper-2 p-6 md:flex-row md:items-center md:justify-between md:p-8">
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-v2-ink/50">
+              <h3 className="text-sm font-medium uppercase tracking-wide text-v2-ink/50">
                 {starter.name} - one-time intro
               </h3>
               <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -295,9 +295,9 @@ export default function Pricing() {
                 </span>
               </div>
               <DiscountLine plan={starter} className="mt-2" />
-              <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-v2-ink/70">
+              <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-v2-ink/70">
                 {features(starter).map((f) => (
-                  <li key={f.label} className="flex items-center gap-1.5">
+                  <li key={f.label} className="flex items-center gap-2">
                     {f.included ? (
                       <Check className="h-3.5 w-3.5 shrink-0 text-v2-gold-2" strokeWidth={3} />
                     ) : (
@@ -310,7 +310,7 @@ export default function Pricing() {
             </div>
             <button
               onClick={() => checkout(starter)}
-              className="w-full shrink-0 rounded-full border border-v2-ink/15 px-8 py-3 text-sm font-semibold text-v2-ink transition-all hover:bg-v2-ink hover:text-white active:scale-95 md:w-auto"
+              className="w-full shrink-0 rounded-full border border-v2-ink/15 px-8 py-3 text-sm font-medium text-v2-ink transition-all hover:bg-v2-ink hover:text-white active:scale-95 md:w-auto"
             >
               Get {starter.name}
             </button>

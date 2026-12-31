@@ -5,7 +5,7 @@ import { APP_URL, FOOTER_CONTACT } from "./content";
 export default function Footer() {
   return (
     <footer className="bg-v2-navy pt-16 pb-10">
-      <div className="mx-auto max-w-6xl px-5 md:px-8">
+      <div className="mx-auto max-w-6xl px-6 md:px-8">
         <div className="grid gap-12 md:grid-cols-12">
           {/* Brand */}
           <div className="md:col-span-5">
@@ -17,13 +17,13 @@ export default function Footer() {
                 height={36}
                 className="h-9 w-9 rounded-full"
               />
-              <p className="font-display text-3xl font-bold text-v2-gold">Brokwise</p>
+              <p className="font-display text-3xl font-normal text-v2-gold">Brokwise</p>
             </div>
           </div>
 
           {/* Platform */}
           <div className="md:col-span-3">
-            <h4 className="mb-5 text-sm font-semibold text-v2-gold">Platform</h4>
+            <h4 className="mb-6 text-sm font-medium text-v2-gold">Platform</h4>
             <ul className="space-y-3 text-sm text-white/50">
               <li>
                 <Link href={APP_URL} className="transition-colors hover:text-v2-gold">
@@ -35,14 +35,14 @@ export default function Footer() {
 
           {/* Contact */}
           <div className="md:col-span-4">
-            <h4 className="mb-5 text-sm font-semibold text-v2-gold">Contact</h4>
+            <h4 className="mb-6 text-sm font-medium text-v2-gold">Contact</h4>
 
-            <p className="text-sm font-semibold text-white">Office</p>
+            <p className="text-sm font-medium text-white">Office</p>
             <address className="mt-2 not-italic text-sm leading-relaxed text-white/50">
               {FOOTER_CONTACT.address.join(", ")}
             </address>
 
-            <p className="mt-6 text-sm font-semibold text-white">Get In Touch</p>
+            <p className="mt-6 text-sm font-medium text-white">Get In Touch</p>
             <div className="mt-2 space-y-2 text-sm text-white/50">
               <p>
                 <a href={FOOTER_CONTACT.phoneHref} className="hover:text-v2-gold">

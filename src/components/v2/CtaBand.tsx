@@ -2,14 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
 import { CAL, CTA_CHECKLIST, REGISTER_URL } from "./content";
-import { IPhoneFrame, RealMatchAlertScreen } from "./MobileScreens";
+import { HandPhone, RealMarketplaceScreen } from "./MobileScreens";
 
 export default function CtaBand() {
   return (
-    <section className="bg-v2-paper px-5 py-6 md:px-8">
+    <section className="bg-v2-paper px-6 py-6 md:px-8">
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-v2-gold/20 bg-v2-navy">
         {/* City backdrop, right side */}
         <div className="absolute inset-0">
@@ -20,18 +20,20 @@ export default function CtaBand() {
             className="object-cover object-right opacity-25"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-v2-navy via-v2-navy/92 to-v2-navy/50" />
+          {/* Gold glow behind the hand */}
+          <div className="absolute inset-y-0 right-0 w-[62%] bg-[radial-gradient(ellipse_at_68%_30%,rgba(232,182,98,0.3),rgba(232,182,98,0)_62%)]" />
         </div>
 
         <div className="relative grid gap-8 px-8 pt-10 pb-10 md:grid-cols-[1.25fr_0.75fr] md:items-center md:px-12 md:pt-12 md:pb-0">
           <div className="md:pb-12">
-            <h2 className="max-w-lg font-display text-3xl font-bold leading-tight tracking-tight text-white md:text-[2.4rem]">
+            <h2 className="max-w-lg font-display text-3xl font-normal leading-tight tracking-tight text-white md:text-[2.4rem]">
               Ready to receive your first high-intent requirement?
             </h2>
-            <p className="mt-3.5 max-w-md text-base text-white/65">
+            <p className="mt-4 max-w-md text-base text-white/65">
               Join 5,000+ verified brokers already closing more deals on Brokwise.
             </p>
 
-            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5">
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
               {CTA_CHECKLIST.map((item) => (
                 <li
                   key={item}
@@ -45,7 +47,7 @@ export default function CtaBand() {
               ))}
             </ul>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 data-cal-namespace={CAL.namespace}
@@ -59,7 +61,7 @@ export default function CtaBand() {
                     { placement: "v2_cta_band" },
                   )
                 }
-                className="inline-flex items-center justify-center rounded-full bg-v2-gold px-6 py-3 text-sm font-semibold text-v2-ink transition-all hover:scale-[1.02] hover:bg-v2-gold-2 active:scale-95"
+                className="inline-flex items-center justify-center rounded-full bg-v2-gold px-6 py-3 text-sm font-medium text-v2-ink transition-all hover:scale-[1.02] hover:bg-v2-gold-2 active:scale-95"
               >
                 Request a Live Demo
               </button>
@@ -73,19 +75,37 @@ export default function CtaBand() {
                     { placement: "v2_cta_band" },
                   )
                 }
-                className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-all hover:border-white/50 hover:bg-white/5 active:scale-95"
+                className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white transition-all hover:border-white/50 hover:bg-white/5 active:scale-95"
               >
                 Join Now
               </Link>
             </div>
           </div>
 
-          {/* Bottom-peeking iPhone showing live incoming requirement alert */}
+          {/* A hand holding the phone, rising from the bottom of the card, showing a live requirement alert */}
           <div className="hidden justify-end self-end md:flex">
-            <div className="w-[272px] translate-y-28">
-              <IPhoneFrame featured aspectClassName="aspect-[9/16]">
-                <RealMatchAlertScreen />
-              </IPhoneFrame>
+            {/* Window onto a fixed-size stage: the hand runs off the bottom and left, and the stage scales as one piece */}
+            <div className="relative h-[350px] w-[300px] lg:h-[560px] lg:w-[440px]">
+              <div className="absolute right-0 top-0 origin-top-right scale-[0.62] lg:scale-100">
+                <HandPhone>
+                  <RealMarketplaceScreen />
+                </HandPhone>
+
+                {/* The requirement arriving: a notification floating off the phone's lower right */}
+                <div className="absolute left-[344px] top-[396px] flex w-[304px] items-center gap-3 whitespace-nowrap rounded-2xl bg-white p-4 text-v2-ink shadow-[0_24px_48px_-12px_rgba(0,0,0,0.55)]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-v2-gold/20 text-v2-gold-2">
+                    <Bell className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="font-display text-sm leading-tight">New requirement</p>
+                    <p className="mt-1 text-xs text-v2-ink/55">4 BHK · Vaishali Nagar</p>
+                  </div>
+                  <div className="ml-auto text-right">
+                    <p className="text-sm font-medium leading-tight text-emerald-600">₹ 2.1 Cr</p>
+                    <p className="mt-1 text-[11px] text-v2-ink/45">Just now</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

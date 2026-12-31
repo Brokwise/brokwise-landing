@@ -65,7 +65,7 @@ const FindBrokerWidget = () => {
           : "pointer-events-none translate-y-4 opacity-0",
       )}
     >
-      <div className="pointer-events-auto relative w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-v2-navy/95 p-5 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+      <div className="pointer-events-auto relative w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-v2-navy/95 p-6 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] backdrop-blur-xl">
         <div className="v2-dotgrid absolute inset-0 opacity-20" />
 
         <button
@@ -77,15 +77,15 @@ const FindBrokerWidget = () => {
         </button>
 
         <div className="relative">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-v2-gold/15 text-v2-gold">
               <Search className="h-[18px] w-[18px]" />
             </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-v2-gold">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-v2-gold">
                 Need a broker?
               </p>
-              <h3 className="font-display text-base font-bold leading-tight text-white">
+              <h3 className="font-display text-base font-normal leading-tight text-white">
                 Find a Broker
               </h3>
             </div>
@@ -98,7 +98,7 @@ const FindBrokerWidget = () => {
           <Link
             href="/directory"
             onClick={handleBrowse}
-            className="group mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-v2-gold px-5 py-2.5 text-sm font-semibold text-v2-ink transition-all hover:bg-v2-gold-2 hover:scale-[1.02] active:scale-95"
+            className="group mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-v2-gold px-6 py-2.5 text-sm font-medium text-v2-ink transition-all hover:bg-v2-gold-2 hover:scale-[1.02] active:scale-95"
           >
             Browse Brokers
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />

@@ -12,17 +12,17 @@ export default function Comparison() {
 
   return (
     <section id="why-brokwise" className="bg-v2-paper py-20 md:py-28">
-      <div className="mx-auto max-w-6xl px-5 md:px-8">
+      <div className="mx-auto max-w-6xl px-6 md:px-8">
         <div className="mx-auto max-w-4xl text-center">
-          <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-v2-ink md:text-5xl">
+          <h2 className="font-display text-3xl font-normal leading-tight tracking-tight text-v2-ink md:text-5xl">
             The Old Way of Brokering is Holding You Back
           </h2>
         </div>
 
-        <div className="relative mt-14 grid gap-5 md:grid-cols-2 md:gap-6">
+        <div className="relative mt-14 grid gap-6 md:grid-cols-2 md:gap-6">
           {/* Traditional */}
-          <div className="rounded-3xl border border-black/5 bg-v2-paper-2 p-7 md:p-9">
-            <h3 className="mb-6 font-display text-xl font-bold text-v2-ink md:text-2xl">
+          <div className="rounded-3xl border border-black/5 bg-v2-paper-2 p-8 md:p-10">
+            <h3 className="mb-6 font-display text-xl font-normal text-v2-ink md:text-2xl">
               The Traditional Method
             </h3>
             <ul className="space-y-4">
@@ -40,8 +40,8 @@ export default function Comparison() {
           </div>
 
           {/* Brokwise */}
-          <div className="rounded-3xl border border-v2-gold/25 bg-v2-navy p-7 shadow-[0_24px_60px_-24px_rgba(11,21,34,0.5)] md:p-9">
-            <h3 className="mb-6 font-display text-xl font-bold text-white md:text-2xl">
+          <div className="rounded-3xl border border-v2-gold/25 bg-v2-navy p-8 shadow-[0_24px_60px_-24px_rgba(11,21,34,0.5)] md:p-10">
+            <h3 className="mb-6 font-display text-xl font-normal text-white md:text-2xl">
               The Brokwise Method
             </h3>
             <ul className="space-y-4">
@@ -60,7 +60,7 @@ export default function Comparison() {
 
           {/* VS badge */}
           <div className="absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 md:block">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-v2-paper bg-v2-gold font-display text-lg font-bold text-v2-ink shadow-lg">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-v2-paper bg-v2-gold font-display text-lg font-normal text-v2-ink shadow-lg">
               VS
             </span>
           </div>
@@ -72,7 +72,7 @@ export default function Comparison() {
             <div className="group relative inline-flex">
               <Link
                 href={REGISTER_URL}
-                className="relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-v2-gold/35 bg-v2-ink/95 py-3.5 pl-7 pr-6 backdrop-blur-md transition-transform hover:scale-[1.02] active:scale-95"
+                className="relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-v2-gold/35 bg-v2-ink/95 py-3 pl-8 pr-6 backdrop-blur-md transition-transform hover:scale-[1.02] active:scale-95"
               >
                 {/* Warm gradient tint inside */}
                 <span className="absolute inset-0 bg-gradient-to-r from-v2-gold/10 via-transparent to-v2-gold/10 pointer-events-none" />
@@ -90,7 +90,7 @@ export default function Comparison() {
                   aria-hidden
                 />
 
-                <span className="relative whitespace-nowrap text-sm font-semibold tracking-wide text-v2-gold">
+                <span className="relative whitespace-nowrap text-sm font-medium tracking-wide text-v2-gold">
                   Free Early Bird is On - Join Now
                 </span>
 
