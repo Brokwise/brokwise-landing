@@ -166,7 +166,7 @@ export default function EarlyBirdPopup() {
           <Link
             href={REGISTER_URL}
             onClick={handleClaim}
-            className="mt-8 inline-flex w-full items-center justify-center rounded-full bg-v2-gold px-8 py-3 text-base font-medium text-v2-ink transition-all hover:bg-v2-gold-2 hover:scale-[1.02] active:scale-95"
+            className="v2-btn v2-btn-gold mt-8 inline-flex w-full items-center justify-center px-8 py-3 text-base font-medium"
           >
             Claim Offer
           </Link>

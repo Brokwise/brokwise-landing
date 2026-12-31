@@ -53,7 +53,7 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
       >
         <Link href="/" className="flex items-center gap-2">
           <Image
-            src="/logo.webp"
+            src="/brokwise-logo.webp"
             alt="Brokwise Logo"
             width={32}
             height={32}
@@ -83,7 +83,7 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
           <Link
             href={REGISTER_URL}
             onClick={() => trackSignup("v2_nav_desktop")}
-            className="hidden rounded-full bg-v2-gold px-6 py-2 text-sm font-medium text-v2-ink transition-all hover:bg-v2-gold-2 hover:scale-[1.03] lg:inline-flex"
+            className="v2-btn v2-btn-gold v2-btn-sm hidden px-6 py-2 text-sm font-medium lg:inline-flex"
           >
             Join Now
           </Link>
@@ -120,7 +120,7 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
             trackSignup("v2_nav_mobile");
             setOpen(false);
           }}
-          className="mt-2 rounded-full bg-v2-gold px-8 py-3 text-lg font-medium text-v2-ink"
+          className="v2-btn v2-btn-gold mt-2 px-8 py-3 text-lg font-medium"
         >
           Join Now
         </Link>

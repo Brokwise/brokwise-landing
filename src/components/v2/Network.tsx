@@ -39,7 +39,7 @@ export default function Network() {
                     { placement: "v2_network" },
                   )
                 }
-                className="inline-flex items-center justify-center rounded-full bg-v2-gold px-8 py-3 text-sm font-medium text-v2-ink transition-all hover:scale-[1.02] hover:bg-v2-gold-2 active:scale-95"
+                className="v2-btn v2-btn-gold inline-flex items-center justify-center px-8 py-3 text-sm font-medium"
               >
                 Register
               </Link>
@@ -56,7 +56,7 @@ export default function Network() {
                     { placement: "v2_network" },
                   )
                 }
-                className="inline-flex items-center justify-center rounded-full border border-white/30 bg-v2-navy/60 px-8 py-3 text-sm font-medium text-white backdrop-blur-md transition-all hover:border-white/60 hover:bg-v2-navy/40 active:scale-95"
+                className="v2-btn v2-btn-ghost inline-flex items-center justify-center px-8 py-3 text-sm font-medium text-white"
               >
                 Demo
               </button>

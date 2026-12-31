@@ -27,6 +27,25 @@ import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// ScrollTrigger measures every start/end position once, at load. Anything that changes the page
+// height afterwards (the early-bird pill arriving with the tier config, late fonts or images)
+// leaves those positions stale, and a pinned section then jumps as it pins and releases.
+// Re-measure whenever the page height actually changes.
+if (typeof window !== "undefined" && typeof ResizeObserver !== "undefined") {
+  let measured = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  new ResizeObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const height = document.documentElement.scrollHeight;
+      if (height === measured) return;
+      ScrollTrigger.refresh();
+      // read again: refreshing settles pin spacers, and that settled height is the baseline
+      measured = document.documentElement.scrollHeight;
+    }, 150);
+  }).observe(document.body);
+}
+
 /** A phone pose: x/y/z rotate in degrees; tx/ty/tz move in % of the phone's width (tz < 0 is further away); s scales. */
 export type PhoneTilt = {
   x?: number;
@@ -93,18 +112,12 @@ function ScreenChrome({ darkStatus, children }: { darkStatus: boolean; children:
 }
 
 /**
- * Scrub a phone (a `.v2-phone` element) between two poses as the page scrolls.
- * It tweens plain transforms on the body and shadow, so each frame is compositor work only;
- * animating the CSS variables instead would restyle the whole live screen every frame.
+ * A pose as plain transforms for a phone's body and shadow (a `.v2-phone` element). Animating
+ * these is compositor work only; animating the CSS variables instead would restyle the whole
+ * live screen every frame. Same maths and transform order as .v2-phone-body / -shadow in globals.css.
  */
-export function scrollPhone(
-  el: Element,
-  from: PhoneTilt,
-  to: PhoneTilt,
-  scrollTrigger: ScrollTrigger.Vars,
-) {
+function poseVars(el: Element) {
   const unit = () => (el as HTMLElement).offsetWidth / 100; // 1cqw in px
-  // Same maths and transform order as .v2-phone-body / .v2-phone-shadow in globals.css
   const body = (t: PhoneTilt) => ({
     x: () => (t.tx ?? 0) * unit(),
     y: () => (t.ty ?? 0) * unit(),
@@ -120,6 +133,24 @@ export function scrollPhone(
     rotation: t.z ?? 0,
     scale: t.s ?? 1,
   });
+  return { body, shadow };
+}
+
+/** Move a phone to a pose with an ordinary timed tween (pass duration 0 to set it at once). */
+export function posePhone(el: Element, to: PhoneTilt, vars: gsap.TweenVars) {
+  const { body, shadow } = poseVars(el);
+  gsap.to(el.querySelector(".v2-phone-body"), { ...body(to), overwrite: true, ...vars });
+  gsap.to(el.querySelector(".v2-phone-shadow"), { ...shadow(to), overwrite: true, ...vars });
+}
+
+/** Scrub a phone between two poses as the page scrolls. */
+export function scrollPhone(
+  el: Element,
+  from: PhoneTilt,
+  to: PhoneTilt,
+  scrollTrigger: ScrollTrigger.Vars,
+) {
+  const { body, shadow } = poseVars(el);
   return gsap
     .timeline({
       defaults: { ease: "none", duration: 1 },

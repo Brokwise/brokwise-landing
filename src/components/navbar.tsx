@@ -50,7 +50,7 @@ const NavBar = () => {
                 <div className="flex items-center justify-between">
                     <Link href="/" className="flex items-center gap-2 group">
                         <span className="text-xl font-serif italic text-[#fcb542] tracking-tight group-hover:text-[#D4BA8A] transition-colors rounded-full relative w-10 h-10">
-                            <Image className="rounded-full" src={"/logo.webp"} alt="Brokwise Logo" fill />
+                            <Image className="rounded-full" src={"/brokwise-logo.webp"} alt="Brokwise Logo" fill />
                         </span>
                     </Link>
 

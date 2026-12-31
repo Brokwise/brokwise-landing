@@ -9,22 +9,34 @@ import {
   RealCreationStartScreen,
   RealProposalShieldScreen,
   RealStartScreen,
-  scrollPhone,
+  posePhone,
+  type PhoneTilt,
 } from "./MobileScreens";
 import { cn } from "@/lib/utils";
 import Aurora from "./Aurora";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Scroll distance the section stays pinned while the phone turns through the three steps.
-const PIN_DISTANCE = 1800;
+// Scroll distance the section stays pinned while it walks through the three steps.
+const PIN_DISTANCE = 1100;
+
+// One pose per step: facing right, straight on and a touch closer, facing left.
+const POSES: PhoneTilt[] = [
+  { x: 6, y: -28, z: 3 },
+  { x: 3, y: 0, z: 0, s: 1.04 },
+  { x: 6, y: 28, z: -3 },
+];
+
+// The app screen shown for each step, in step order.
+const SCREENS = [RealStartScreen, RealCreationStartScreen, RealProposalShieldScreen];
 
 export default function Steps() {
   const [activeStep, setActiveStep] = useState(0);
   const pinRef = useRef<HTMLDivElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
 
-  // Desktop: pin the section and let scroll turn the phone and walk the steps.
+  // Desktop: pin the section; scroll only picks the step, and the phone then snaps to that
+  // step's pose with its own quick move rather than creeping along with the scrollbar.
   // Small screens and reduced motion keep the plain tap-to-switch behaviour.
   useEffect(() => {
     const pin = pinRef.current;
@@ -33,21 +45,23 @@ export default function Steps() {
     mm.add(
       "(min-width: 768px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)",
       () => {
-        const tween = scrollPhone(
-          pin.querySelector(".v2-phone")!,
-          { x: 6, y: -30, z: 3 },
-          { x: 2, y: 30, z: -3 },
-          {
-            trigger: pin,
-            start: "center 53%", // a touch low so the heading clears the floating navbar
-            end: `+=${PIN_DISTANCE}`,
-            pin: true,
-            scrub: 0.6,
-            onUpdate: (self) =>
-              setActiveStep(Math.min(STEPS.length - 1, Math.floor(self.progress * STEPS.length))),
-          },
-        );
-        trigger.current = tween.scrollTrigger ?? null;
+        const phone = pin.querySelector(".v2-phone")!;
+        let step = -1;
+        const goTo = (i: number) => {
+          if (i === step) return;
+          // the first call just sets the starting pose; later ones snap with a slight overshoot
+          posePhone(phone, POSES[i], step === -1 ? { duration: 0 } : { duration: 0.6, ease: "back.out(1.4)" });
+          step = i;
+          setActiveStep(i);
+        };
+        goTo(0);
+        trigger.current = ScrollTrigger.create({
+          trigger: pin,
+          start: "center 53%", // a touch low so the heading clears the floating navbar
+          end: `+=${PIN_DISTANCE}`,
+          pin: true,
+          onUpdate: (self) => goTo(Math.min(STEPS.length - 1, Math.floor(self.progress * STEPS.length))),
+        });
         return () => {
           trigger.current = null;
         };
@@ -132,15 +146,32 @@ export default function Steps() {
             {/* From md the section pins, so the phone shrinks with the viewport height to keep the whole block on screen */}
             <div className="w-[292px] sm:w-[308px] md:w-[clamp(200px,calc((100svh_-_9rem)/2),340px)]">
               <IPhoneFrame
-                tilt={{ x: 4, y: -22, z: 2 }}
+                tilt={POSES[0]}
                 darkStatus={activeStep === 2}
-                screenClassName={
-                  activeStep === 2 ? "bg-[#0E1B2C] text-white" : undefined
-                }
+                screenClassName={cn(
+                  "transition-colors duration-500",
+                  activeStep === 2 ? "bg-[#0E1B2C] text-white" : "bg-[#F8F8F7] text-[#0B1420]",
+                )}
               >
-                {activeStep === 0 && <RealStartScreen />}
-                {activeStep === 1 && <RealCreationStartScreen />}
-                {activeStep === 2 && <RealProposalShieldScreen />}
+                {/* All three screens stay mounted and stacked. A step change works like a sheet:
+                    the next screen slides up over the current one, which sinks back and dims.
+                    The sheets are square-edged and unshadowed so that at rest they blend into the screen.
+                    Going back reverses it. Each layer is opaque, so the two never ghost together. */}
+                {SCREENS.map((Screen, i) => (
+                  <div
+                    key={i}
+                    aria-hidden={i !== activeStep}
+                    className={cn(
+                      "absolute inset-0 flex origin-top flex-col justify-between transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                      i === 2 ? "bg-[#0E1B2C] text-white" : "bg-[#F8F8F7] text-[#0B1420]",
+                      i === activeStep && "translate-y-0 scale-100 opacity-100",
+                      i < activeStep && "pointer-events-none scale-95 opacity-0",
+                      i > activeStep && "pointer-events-none translate-y-full",
+                    )}
+                  >
+                    <Screen />
+                  </div>
+                ))}
               </IPhoneFrame>
             </div>
           </div>

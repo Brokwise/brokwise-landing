@@ -13,14 +13,47 @@ import {
   RealStartScreen,
 } from "./MobileScreens";
 import Aurora from "./Aurora";
+import SplitText from "@/components/SplitText";
+import ShinyText from "@/components/ShinyText";
+import { cn } from "@/lib/utils";
 
 const DEFAULT_PROMO = {
   enabled: true,
   label: "Free early bird offer is on",
 };
 
+// The entrance, in milliseconds after the fonts are ready. The first heading line starts at 0.
+const ENTRANCE: [stage: number, at: number][] = [
+  [1, 450], // second heading line
+  [2, 1100], // bullets, buttons, rating
+  [3, 1600], // phones rise in
+];
+
 export default function Hero() {
   const [promo, setPromo] = useState(DEFAULT_PROMO);
+  // How far the entrance has got (see ENTRANCE). Everything after the heading waits for its stage.
+  const [stage, setStage] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const timers: number[] = [];
+    (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (!alive) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setStage(3);
+      ENTRANCE.forEach(([next, at]) => timers.push(window.setTimeout(() => setStage(next), at)));
+    });
+    return () => {
+      alive = false;
+      timers.forEach(clearTimeout);
+    };
+  }, []);
+
+  // Fades and lifts an element in once the entrance reaches `at`.
+  const reveal = (at: number) =>
+    cn(
+      "transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none",
+      stage >= at ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+    );
 
   useEffect(() => {
     (async () => {
@@ -50,29 +83,49 @@ export default function Hero() {
 
   return (
     <section className="relative z-10 bg-gradient-to-b from-[#020408] via-[#04070D] to-v2-navy text-white">
+      {/* Present from the first frame; it is not part of the entrance */}
       <Aurora variant="curtain" />
 
       <div className="relative z-10 mx-auto max-w-6xl px-6 pb-10 pt-28 md:px-8 md:pb-20 md:pt-36">
         {/* Centered vertical symmetry header stack */}
         <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {promo.enabled && (
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-v2-gold/40 bg-v2-gold/10 px-4 py-2 text-xs font-medium text-v2-gold sm:text-sm">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-v2-gold opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-v2-gold" />
+            <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-4 text-xs text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-md sm:text-sm">
+              <span className="rounded-full bg-v2-gold px-3 py-1 font-medium leading-tight text-v2-ink">
+                New
               </span>
-              {promo.label}
+              <ShinyText text={promo.label} color="rgba(255,255,255,0.8)" shineColor="#F3CD86" speed={2.5} delay={1.5} />
             </div>
           )}
 
           <h1 className="font-display text-[2.5rem] font-normal leading-[1.04] tracking-tight sm:text-5xl md:text-6xl lg:text-[4.25rem]">
-            <span className="text-v2-mist">India&apos;s Verified Network for</span>
+            {/* Letters rise in one after another; the second line follows the first.
+                Until its turn the second line is an invisible copy, so nothing shifts. */}
+            <SplitText
+              tag="span"
+              text="India's Verified Network for"
+              className="text-v2-mist"
+              trigger="load"
+              delay={22}
+              duration={0.7}
+            />
             <br />
-            <span className="text-v2-gold">Real Estate Brokers.</span>
+            {stage >= 1 ? (
+              <SplitText
+                tag="span"
+                text="Real Estate Brokers."
+                className="text-v2-gold"
+                trigger="load"
+                delay={22}
+                duration={0.7}
+              />
+            ) : (
+              <span className="invisible inline-block">Real Estate Brokers.</span>
+            )}
           </h1>
 
           {/* Compact horizontal trust bullets */}
-          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/85">
+          <ul className={cn("mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/85", reveal(2))}>
             {HERO_BULLETS.map((b) => (
               <li key={b} className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-v2-gold" />
@@ -82,7 +135,7 @@ export default function Hero() {
           </ul>
 
           {/* Dual CTAs */}
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+          <div className={cn("mt-8 flex flex-col gap-4 delay-100 sm:flex-row", reveal(2))}>
             <button
               type="button"
               data-cal-namespace={CAL.namespace}
@@ -96,7 +149,7 @@ export default function Hero() {
                   { placement: "v2_hero" },
                 )
               }
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-v2-gold px-8 py-3 text-base font-medium text-v2-ink transition-all hover:scale-[1.02] hover:bg-v2-gold-2 active:scale-95"
+              className="v2-btn v2-btn-gold group inline-flex items-center justify-center gap-2 px-8 py-3 text-base font-medium"
             >
               <CalendarDays className="h-5 w-5" />
               Request a Live Demo
@@ -111,7 +164,7 @@ export default function Hero() {
                   { placement: "v2_hero" },
                 )
               }
-              className="group inline-flex items-center justify-center gap-2 rounded-full border border-v2-gold/40 bg-white/5 px-8 py-3 text-base font-medium text-v2-gold transition-all hover:border-v2-gold/70 hover:bg-v2-gold/10 active:scale-95"
+              className="v2-btn v2-btn-ghost group inline-flex items-center justify-center gap-2 px-8 py-3 text-base font-medium text-v2-gold"
             >
               <UserPlus className="h-5 w-5" />
               Join Now
@@ -119,7 +172,7 @@ export default function Hero() {
           </div>
 
           {/* Social proof */}
-          <div className="mt-6 flex items-center justify-center gap-2">
+          <div className={cn("mt-6 flex items-center justify-center gap-2 delay-200", reveal(2))}>
             <div className="flex gap-1">
               {Array.from({ length: 4 }).map((_, i) => (
                 <Star key={i} className="h-4 w-4 fill-v2-gold text-v2-gold" />
@@ -138,7 +191,7 @@ export default function Hero() {
           <div className="flex items-end justify-center gap-6 lg:gap-10">
             {/* Left Recessed Phone — Real Marketplace Feed */}
             <div
-              className="v2-phone-rise hidden w-[268px] shrink-0 translate-y-10 lg:block"
+              className={cn("hidden w-[268px] shrink-0 translate-y-10 lg:block", stage >= 3 ? "v2-phone-rise" : "opacity-0")}
               style={{ "--d": "0.25s" } as React.CSSProperties}
             >
               {/* Starts tucked behind the centre phone, then fans out and rises on scroll */}
@@ -152,7 +205,7 @@ export default function Hero() {
             </div>
 
             {/* Center Elevated Pedestal Phone — Real StartScreenView */}
-            <div className="v2-phone-rise relative z-10 w-[290px] shrink-0 sm:w-[318px]">
+            <div className={cn("relative z-10 w-[290px] shrink-0 sm:w-[318px]", stage >= 3 ? "v2-phone-rise" : "opacity-0")}>
               <IPhoneFrame
                 tilt={{ x: 16, s: 0.96 }}
                 tiltTo={{ x: -6, ty: -8, s: 1.06 }}
@@ -164,7 +217,7 @@ export default function Hero() {
 
             {/* Right Recessed Phone — Real CreationStart (Post a Requirement) */}
             <div
-              className="v2-phone-rise hidden w-[268px] shrink-0 translate-y-10 lg:block"
+              className={cn("hidden w-[268px] shrink-0 translate-y-10 lg:block", stage >= 3 ? "v2-phone-rise" : "opacity-0")}
               style={{ "--d": "0.25s" } as React.CSSProperties}
             >
               <IPhoneFrame
