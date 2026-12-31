@@ -162,7 +162,7 @@ export default function Steps() {
                     key={i}
                     aria-hidden={i !== activeStep}
                     className={cn(
-                      "absolute inset-0 flex origin-top flex-col justify-between transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                      "absolute inset-0 flex origin-top flex-col justify-between transition-[opacity,transform] duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                       i === 2 ? "bg-[#0E1B2C] text-white" : "bg-[#F8F8F7] text-[#0B1420]",
                       i === activeStep && "translate-y-0 scale-100 opacity-100",
                       i < activeStep && "pointer-events-none scale-95 opacity-0",

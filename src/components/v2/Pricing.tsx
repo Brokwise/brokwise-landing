@@ -8,7 +8,10 @@ import { v4 as uuidv4 } from "uuid";
 import { PLANS_FALLBACK, PublicPlan, fetchPlans, planDiscount } from "@/lib/plans";
 import { metaPixel } from "@/lib/fpixel";
 import { APP_URL } from "./content";
-import CountUp from "@/components/CountUp";
+// The count-up (and the animation library it needs) is fetched after the page has settled:
+// pricing is far below the fold and nothing counts until a visitor switches the billing period.
+// Until it arrives, amounts are plain text; null means "not loaded yet".
+let CountUp: typeof import("@/components/CountUp").default | null = null;
 
 type Term = "quarterly" | "annual";
 
@@ -63,14 +66,46 @@ function headlineSaving(plan: PublicPlan, byCode: Map<string, PublicPlan>): stri
 }
 
 /**
- * A rupee amount that counts to its new value when it changes (switching Quarterly / Annual).
- * `from` equals `to` on first render, so the real price is in the page from the start and only
- * later changes animate. CountUp groups digits in threes; from one lakh up, Indian grouping
- * differs (1,00,000), so those amounts are shown as plain text instead.
+ * A number that counts to its new value when it changes (switching Quarterly / Annual).
+ * It only starts counting once its value has changed, so nothing animates just because
+ * pricing scrolled into view. `roll` is the odometer style used for the main price; its
+ * plain-text stand-in is boxed to the same height, so swapping the two never moves the card.
+ */
+function Counted({ value, prefix, roll }: { value: number; prefix?: string; roll?: boolean }) {
+  const [first] = useState(value);
+  const [changed, setChanged] = useState(false);
+  if (value !== first && !changed) setChanged(true);
+
+  if (!CountUp) {
+    return (
+      <span className={cn("tabular-nums", roll && "inline-block h-[1.2em] whitespace-pre align-top leading-[1.2em]")}>
+        {prefix}
+        {inr.format(value)}
+      </span>
+    );
+  }
+  return (
+    <CountUp
+      to={value}
+      from={first}
+      startWhen={changed}
+      prefix={prefix}
+      separator=","
+      duration={0.7}
+      mode={roll ? "roll" : "count"}
+      trigger="load"
+      className={roll ? "inline-block h-[1.2em] align-top leading-[1.2em]" : ""}
+    />
+  );
+}
+
+/**
+ * A rupee amount. CountUp groups digits in threes; from one lakh up, Indian grouping differs
+ * (1,00,000), so those amounts are shown as plain text instead of being counted.
  */
 function Money({ value, roll }: { value: number; roll?: boolean }) {
   if (value >= 100000) return <>{rupees(value)}</>;
-  return <CountUp to={value} from={value} prefix="₹" separator="," duration={0.7} mode={roll ? "roll" : "count"} />;
+  return <Counted value={value} prefix="₹" roll={roll} />;
 }
 
 /**
@@ -108,7 +143,7 @@ function DiscountLine({ plan, dark, className }: { plan: PublicPlan; dark?: bool
   return (
     <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs", className)}>
       <span className="rounded-full bg-emerald-600 px-2 py-1 font-medium leading-none text-white">
-        <CountUp to={discount.percent} from={discount.percent} duration={0.7} />% off
+        <Counted value={discount.percent} />% off
       </span>
       <span className={dark ? "text-emerald-300" : "text-emerald-700"}>
         You save <Money value={discount.saving} />
@@ -157,6 +192,23 @@ function features(plan: PublicPlan): { label: string; included: boolean }[] {
 export default function Pricing() {
   const [term, setTerm] = useState<Term>("quarterly");
   const [plans, setPlans] = useState<PublicPlan[]>(PLANS_FALLBACK);
+
+  // Fetch the count-up code once the page has settled, then re-render so every amount uses it.
+  const [, setCountUpReady] = useState(Boolean(CountUp));
+  useEffect(() => {
+    if (CountUp) return;
+    let alive = true;
+    const id = window.setTimeout(() => {
+      import("@/components/CountUp").then((m) => {
+        CountUp = m.default;
+        if (alive) setCountUpReady(true);
+      });
+    }, 2500);
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

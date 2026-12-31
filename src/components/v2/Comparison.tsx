@@ -64,7 +64,7 @@ export default function Comparison() {
             <div className="group relative inline-flex">
               <Link
                 href={REGISTER_URL}
-                className="relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-v2-gold/35 bg-v2-ink/95 py-3 pl-8 pr-6 backdrop-blur-md transition-transform hover:scale-[1.02] active:scale-95"
+                className="relative inline-flex items-center gap-3 overflow-hidden rounded-full border border-v2-gold/35 bg-v2-ink/95 py-3 pl-8 pr-6 transition-transform hover:scale-[1.02] active:scale-95"
               >
                 {/* Warm gradient tint inside */}
                 <span className="absolute inset-0 bg-gradient-to-r from-v2-gold/10 via-transparent to-v2-gold/10 pointer-events-none" />

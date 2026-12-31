@@ -1,4 +1,4 @@
-import { Public_Sans, Playfair_Display, Sora } from "next/font/google";
+import { Public_Sans, Sora } from "next/font/google";
 import "./globals.css";
 import SiteNav from "@/components/site-nav";
 import Script from "next/script";
@@ -12,12 +12,6 @@ const publicSans = Public_Sans({
   subsets: ["latin"],
   variable: "--font-public-sans",
   weight: ["300", "400", "500"],
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  weight: ["400", "500", "600", "700"],
 });
 
 // Display face for the new landing page (v2). Chunky geometric grotesque.
@@ -49,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${publicSans.variable} ${playfairDisplay.variable} ${sora.variable} antialiased bg-background text-foreground overflow-x-hidden selection:bg-primary/10 font-sans`}
+        className={`${publicSans.variable} ${sora.variable} antialiased bg-background text-foreground overflow-x-hidden selection:bg-primary/10 font-sans`}
       >
         {/* GTM spec requires the noscript fallback as the very first child of <body> */}
         <noscript>
@@ -80,11 +74,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <FacebookPixel nonce={nonce} />
 
         <PostHogProvider>
-          {/* External src scripts are covered by the domain allowlist in CSP — no nonce needed */}
-          <Script
-            src="https://www.aura.build/FxFilter.js"
-            strategy="afterInteractive"
-          />
           <SiteNav />
           {children}
           <LayoutFooter />

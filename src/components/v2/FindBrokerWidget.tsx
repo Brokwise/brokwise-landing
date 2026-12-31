@@ -65,7 +65,7 @@ const FindBrokerWidget = () => {
           : "pointer-events-none translate-y-4 opacity-0",
       )}
     >
-      <div className="pointer-events-auto relative w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-v2-navy/95 p-6 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] backdrop-blur-xl">
+      <div className="pointer-events-auto relative w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-v2-navy/95 p-6 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)]">
         <div className="v2-dotgrid absolute inset-0 opacity-20" />
 
         <button

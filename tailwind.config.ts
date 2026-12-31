@@ -19,7 +19,7 @@ const config: Config = {
           'monospace'
         ],
         serif: [
-          'var(--font-playfair)',
+          'var(--font-playfair, serif)',
           'serif'
         ],
         /* New landing (v2) display face */

@@ -47,7 +47,9 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
         className={cn(
           "pointer-events-auto relative z-50 mt-3 flex w-full max-w-6xl items-center justify-between rounded-full border px-4 py-2.5 transition-all duration-300 md:mt-6 md:px-6",
           scrolled
-            ? "border-white/10 bg-v2-navy/85 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+            ? // no backdrop blur once the page is moving under the bar: a blur behind a fixed element
+              // is recomputed on every scroll frame, and at this opacity it would barely show
+              "border-white/10 bg-v2-navy/95 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.6)]"
             : "border-white/10 bg-v2-navy/50 backdrop-blur-md",
         )}
       >
@@ -100,7 +102,7 @@ const Navbar = ({ showProperties }: { showProperties: boolean }) => {
       {/* Mobile overlay */}
       <div
         className={cn(
-          "pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 bg-v2-navy/95 backdrop-blur-xl transition-opacity duration-300 lg:hidden",
+          "pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 bg-v2-navy/95 transition-opacity duration-300 lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >

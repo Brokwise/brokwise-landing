@@ -34,7 +34,6 @@ export function middleware(request: NextRequest) {
     "https://www.googletagmanager.com",
     "https://connect.facebook.net",
     "https://www.facebook.com",
-    "https://www.aura.build",
     "https://www.google-analytics.com",
     "https://analytics.google.com",
     "https://region1.google-analytics.com",
