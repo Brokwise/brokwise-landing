@@ -58,6 +58,9 @@ export default function PlatformTermsPage() {
                                 ul: ({ children }) => (
                                     <ul className="list-disc list-outside text-slate-600 space-y-2 mb-4 pl-6">{children}</ul>
                                 ),
+                                ol: ({ children }) => (
+                                    <ol className="list-decimal list-outside text-slate-600 space-y-2 mb-4 pl-6">{children}</ol>
+                                ),
                                 li: ({ children }) => (
                                     <li className="text-slate-600 leading-relaxed text-justify [&>p]:inline [&>p]:m-0">{children}</li>
                                 ),
