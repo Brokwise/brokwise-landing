@@ -136,6 +136,19 @@ Measured on a local production build in Chromium, scrolling the whole page with 
 
 Load on desktop: first paint about 0.3s, largest paint about 0.5s, layout shift 0.002.
 
+## Support and directory pages
+
+The inner pages now use the landing page's design: the same navy and paper grey, normal and medium weights only, the shared buttons, the aurora backgrounds and the white card with an inset stage.
+
+- Support (`/support`): heading and a contact list on the left, the message form in a white card on the right.
+  The phone placeholder now shows a number the form accepts (it had spaces, which validation rejects).
+- Directory listing (`/directory`): aurora hero, filter card overlapping the hero, broker cards rebuilt in the features-card style with the two actions side by side.
+  The "Sort by: Relevance" label is removed because it was not a control.
+- Broker profile (`/directory/[slug]`): aurora hero card, about and enquiry cards, service areas, and the related-brokers rail.
+- Coming-soon page: one hero instead of a hero plus a card repeating it.
+- The enquiry pop-up, pagination, 404 page and the sign-up band follow the same style.
+- `/properties` shares the directory hero, pagination and sign-up band, so those parts changed there too; its own cards and filters were not restyled.
+
 ## Open items
 
 - About 500 kB of third-party scripts (Meta Pixel, PostHog, Google Tag Manager, Cal.com) load on every page, against about 610 kB of our own.

@@ -88,7 +88,7 @@ export default function EnquiryModal({
   }
 
   const chip = (active: boolean) =>
-    `mono-label inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition ${
+    `inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm transition ${
       active
         ? "border-brand bg-brand text-on-brand"
         : "border-line-strong bg-surface text-dmuted hover:border-brand hover:text-ink"
@@ -102,7 +102,7 @@ export default function EnquiryModal({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-4 w-full rounded-lg bg-brand py-3 text-[15px] font-bold text-on-brand transition hover:bg-brand-strong"
+          className="v2-btn v2-btn-gold mt-4 w-full py-3 text-[15px] font-medium"
         >
           Send an enquiry
         </button>
@@ -112,18 +112,18 @@ export default function EnquiryModal({
         createPortal(
           <div className="directory-scope">
             <div
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-5 backdrop-blur-sm"
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-5"
               onClick={(e) => e.target === e.currentTarget && close()}
               role="dialog"
               aria-modal="true"
             >
-          <div className="max-h-[calc(100vh-40px)] w-full max-w-[528px] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
+          <div className="max-h-[calc(100vh-40px)] w-full max-w-[528px] overflow-y-auto rounded-[28px] border border-white/10 bg-surface text-ink shadow-2xl">
             {done ? (
               <div className="px-7 py-9 text-center">
                 <div className="mx-auto mb-3.5 grid h-13 w-13 place-items-center rounded-full bg-good-soft p-3 text-good">
                   <Check className="h-6 w-6" />
                 </div>
-                <h3 className="text-xl font-extrabold">Enquiry sent</h3>
+                <h3 className="font-display text-2xl font-normal tracking-tight">Enquiry sent</h3>
                 <p className="mx-auto mt-2 max-w-[34ch] text-sm text-dmuted">
                   {targetName} just received your enquiry in the Brokwise
                   app and will reach out to you directly. No contact details are
@@ -131,17 +131,17 @@ export default function EnquiryModal({
                 </p>
                 <button
                   onClick={close}
-                  className="mt-4 w-full rounded-lg bg-brand py-3 text-[15px] font-bold text-on-brand hover:bg-brand-strong"
+                  className="v2-btn v2-btn-gold mt-6 w-full py-3 text-[15px] font-medium"
                 >
                   Done
                 </button>
               </div>
             ) : (
               <form onSubmit={onSubmit}>
-                <div className="flex items-start justify-between px-5 pt-4">
+                <div className="flex items-start justify-between px-6 pt-6">
                   <div>
-                    <h3 className="text-[19px] font-extrabold tracking-tight">Send an enquiry</h3>
-                    <div className="mt-0.5 text-[13px] text-dmuted">
+                    <h3 className="font-display text-2xl font-normal tracking-tight">Send an enquiry</h3>
+                    <div className="mt-1 text-sm text-dmuted">
                       to {targetName}
                       {broker
                         ? ` · via ${profile.displayName}`
@@ -155,9 +155,9 @@ export default function EnquiryModal({
                   </button>
                 </div>
 
-                <div className="flex flex-col gap-2.5 px-5 pb-4 pt-3">
+                <div className="flex flex-col gap-4 px-6 pb-6 pt-5">
                   <div>
-                    <label className="mb-1 block text-[12.5px] font-semibold text-dmuted">
+                    <label className="mb-2 block text-sm text-dmuted">
                       I&apos;m looking for <span className="font-normal text-faint">(select all that apply)</span>
                     </label>
                     <div className="flex flex-wrap gap-1.5">
@@ -177,7 +177,7 @@ export default function EnquiryModal({
 
                   {areaNames.length > 0 && (
                     <div>
-                      <label className="mb-1 block text-[12.5px] font-semibold text-dmuted">
+                      <label className="mb-2 block text-sm text-dmuted">
                         Preferred areas <span className="font-normal text-faint">(select one or more)</span>
                       </label>
                       <div className="flex flex-wrap gap-1.5">
@@ -196,7 +196,7 @@ export default function EnquiryModal({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-4">
                     <Field label="Your name">
                       <input name="name" required placeholder="e.g. Ankit Verma" className={inputCls} />
                     </Field>
@@ -227,12 +227,12 @@ export default function EnquiryModal({
                     </div>
                   </div>
 
-                  {error && <p className="text-[13px] font-medium text-red-600">{error}</p>}
+                  {error && <p className="text-sm text-red-300">{error}</p>}
 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-lg bg-brand py-2.5 text-[15px] font-bold text-on-brand transition hover:bg-brand-strong disabled:opacity-60"
+                    className="v2-btn v2-btn-gold py-3 text-[15px] font-medium disabled:opacity-60"
                   >
                     {submitting ? "Sending..." : "Send enquiry"}
                   </button>
@@ -256,7 +256,7 @@ export default function EnquiryModal({
 }
 
 const inputCls =
-  "w-full rounded-lg border border-line-strong bg-surface-2 px-3 py-2.5 text-sm outline-none focus:border-brand";
+  "w-full rounded-xl border border-line-strong bg-surface-2 px-4 py-2.5 text-[15px] text-ink outline-none placeholder:text-faint focus:border-brand";
 
 function Field({
   label,
@@ -269,7 +269,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[12.5px] font-semibold text-dmuted">
+      <label className="mb-2 block text-sm text-dmuted">
         {label} {optional && <span className="font-normal text-faint">(optional)</span>}
       </label>
       {children}

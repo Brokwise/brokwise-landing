@@ -1,5 +1,5 @@
 import { CalendarClock, EyeOff, ShieldCheck } from "lucide-react";
-import { DirectoryHeroShell } from "@/components/directory/DirectoryHero";
+import { DirectoryHeroShell, HeroPill } from "@/components/directory/DirectoryHero";
 import BrokerSignupCta from "@/components/directory/BrokerSignupCta";
 
 function formatLaunchDate(iso: string): string {
@@ -22,17 +22,11 @@ export default function MarketplaceComingSoon({ liveAt }: { liveAt: string | nul
     <div className="landing-v2">
       <main className="directory-scope min-h-screen bg-paper text-ink">
         <DirectoryHeroShell>
-          <span className="mono-label inline-flex items-center gap-2.5 rounded-full border border-brand/70 px-4 py-2 text-[11.5px] font-bold text-brand-ink">
-            <span
-              aria-hidden
-              className="h-2.5 w-2.5 rounded-full bg-brand shadow-[0_0_0_3px_hsl(var(--brand)/0.25)]"
-            />
-            {launchDate ? `Launching ${launchDate}` : "Launching soon"}
-          </span>
-          <h1 className="mt-7 max-w-[18ch] font-display text-4xl font-bold leading-[1.08] tracking-tight text-white md:text-[54px]">
+          <HeroPill>{launchDate ? `Launching ${launchDate}` : "Launching soon"}</HeroPill>
+          <h1 className="mt-6 max-w-[18ch] font-display text-[2.5rem] font-normal leading-[1.06] tracking-tight text-white md:text-6xl">
             Properties from verified brokers, almost here.
           </h1>
-          <p className="mt-5 max-w-[52ch] text-[15px] leading-relaxed text-dmuted">
+          <p className="mt-6 max-w-[56ch] text-base leading-relaxed text-white/60 md:text-lg">
             Soon you can browse homes, offices and land listed by verified brokers, and
             reach them without your number being passed around.{" "}
             {launchDate ? `We open on ${launchDate}.` : "Check back shortly."}
