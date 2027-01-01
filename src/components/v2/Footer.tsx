@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { fetchDirectoryLaunch } from "@/lib/directory/launch";
 import { APP_URL, FOOTER_CONTACT, REGISTER_URL } from "./content";
 
 // The footer is on every route, so section links are absolute.
@@ -25,7 +26,9 @@ const LEGAL = [
 const heading = "mb-4 text-sm text-white";
 const link = "transition-colors hover:text-v2-gold";
 
-export default function Footer() {
+export default async function Footer() {
+  const directory = await fetchDirectoryLaunch();
+  const platform = PLATFORM.filter((l) => l.href !== "/directory" || directory.live);
   return (
     <footer className="relative overflow-hidden bg-v2-navy pt-16">
       {/* a hairline of gold where the footer begins, since the section above is the same navy */}
@@ -63,7 +66,7 @@ export default function Footer() {
           <nav aria-label="Platform" className="md:col-span-2">
             <h3 className={heading}>Platform</h3>
             <ul className="space-y-3 text-sm text-white/55">
-              {PLATFORM.map((l) => (
+              {platform.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className={link}>
                     {l.name}

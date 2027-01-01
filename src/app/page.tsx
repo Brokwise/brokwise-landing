@@ -9,9 +9,11 @@ import Pricing from "@/components/v2/Pricing";
 import Faq from "@/components/v2/Faq";
 import FindBrokerWidget from "@/components/v2/FindBrokerWidget";
 import EarlyBirdPopup from "@/components/v2/EarlyBirdPopup";
+import { fetchDirectoryLaunch } from "@/lib/directory/launch";
 import MetaPixelPageEvents from "@/components/meta-pixel-page-events";
 
-export default function Home() {
+export default async function Home() {
+  const directory = await fetchDirectoryLaunch();
   return (
     <div className="landing-v2 bg-v2-navy font-sans">
       <MetaPixelPageEvents />
@@ -26,7 +28,7 @@ export default function Home() {
         <Pricing />
         <Faq />
       </main>
-      <FindBrokerWidget />
+      {directory.live && <FindBrokerWidget />}
       <EarlyBirdPopup />
     </div>
   );
