@@ -335,14 +335,14 @@
    profile content share one continuous dark background. */
 .directory-scope {
   /* Dark navy + gold, matching the v2 landing shell. */
-  --paper: 213 52% 6%;         /* #070f19  page background */
-  --surface: 213 38% 11%;      /* #111d27  cards */
-  --surface-2: 213 40% 9%;     /* #0c1520  inset panels / stat strips */
+  --paper: 217 52% 5%;         /* #060b13  page background, the landing's navy */
+  --surface: 215 49% 8%;       /* #0a121d  cards */
+  --surface-2: 216 44% 11%;    /* #101a28  inset panels / controls */
   --ink: 0 0% 100%;            /* white text */
   --dmuted: 213 18% 72%;       /* body copy on dark */
   --faint: 213 14% 55%;        /* labels, secondary */
-  --line: 213 25% 20%;         /* card border */
-  --line-strong: 213 24% 28%;  /* stronger border / control border */
+  --line: 215 30% 16%;         /* card border */
+  --line-strong: 215 26% 24%;  /* stronger border / control border */
   --brand: 38 74% 65%;         /* #E8B662  gold */
   --brand-strong: 40 82% 72%;  /* lighter gold hover on dark */
   --brand-ink: 38 80% 70%;     /* gold accent TEXT, readable on dark */
@@ -358,10 +358,10 @@
    the same tokens every downstream component already reads - the hero,
    filters bar and profile/company pages outside this wrapper stay dark. */
 .directory-results-light {
-  --paper: 210 17% 98%;         /* #f6f8f9  section background */
+  --paper: 240 2% 92%;          /* #e9e9ea  section background, the landing's paper */
   --surface: 0 0% 100%;         /* white cards */
-  --surface-2: 210 20% 95%;     /* light inset panels / stat strips */
-  --ink: 222 47% 11%;           /* near-black text */
+  --surface-2: 240 4% 95.5%;    /* #f3f3f4  light inset panels */
+  --ink: 214 49% 8%;            /* #0b1420  text */
   --dmuted: 215 16% 40%;        /* body copy on light */
   --faint: 215 14% 46%;         /* labels, secondary */
   --line: 214 20% 89%;          /* card border */

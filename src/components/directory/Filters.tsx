@@ -77,12 +77,12 @@ export default function Filters({ cities }: { cities: string[] }) {
   };
 
   const fieldCls =
-    "h-11 w-full rounded-xl border border-line-strong bg-surface-2 px-3.5 text-[14px] text-ink outline-none transition placeholder:text-faint focus:border-brand";
+    "h-12 w-full rounded-xl border border-line-strong bg-surface-2 px-4 text-[15px] text-ink outline-none transition placeholder:text-faint focus:border-brand";
 
   return (
     <div className="mx-auto max-w-[1160px] px-6">
       <div
-        className={`rounded-2xl border border-line bg-surface p-5 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.7)] transition-opacity ${
+        className={`rounded-[28px] border border-white/10 bg-surface p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_24px_60px_-24px_rgba(0,0,0,0.8)] transition-opacity ${
           isPending ? "opacity-70" : ""
         }`}
       >
@@ -92,14 +92,14 @@ export default function Filters({ cities }: { cities: string[] }) {
         <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_auto]">
           <Field label="Search" htmlFor="dir-q">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
               <input
                 id="dir-q"
                 value={draft.q}
                 onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))}
                 onKeyDown={(e) => e.key === "Enter" && apply()}
-                placeholder="Keyword or Broker Name..."
-                className={`${fieldCls} pl-10`}
+                placeholder="Broker name or keyword"
+                className={`${fieldCls} pl-11`}
               />
             </div>
           </Field>
@@ -112,7 +112,7 @@ export default function Filters({ cities }: { cities: string[] }) {
                 onChange={(e) => setDraft((d) => ({ ...d, city: e.target.value }))}
                 className={`${fieldCls} appearance-none pr-9`}
               >
-                <option value="">All Cities</option>
+                <option value="">All cities</option>
                 {cities.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -122,7 +122,7 @@ export default function Filters({ cities }: { cities: string[] }) {
             </SelectShell>
           </Field>
 
-          <Field label="Broker Type" htmlFor="dir-type">
+          <Field label="Broker type" htmlFor="dir-type">
             <SelectShell>
               <select
                 id="dir-type"
@@ -142,14 +142,14 @@ export default function Filters({ cities }: { cities: string[] }) {
           <button
             type="button"
             onClick={apply}
-            className="h-11 rounded-xl bg-brand px-7 text-[14px] font-bold text-on-brand transition hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            className="v2-btn v2-btn-gold h-12 px-8 text-[15px] font-medium"
           >
-            Apply Filters
+            Apply filters
           </button>
         </div>
 
         {/* Row 2: intent segments left, property types right */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <div
             role="group"
             aria-label="Looking to"
@@ -163,7 +163,7 @@ export default function Filters({ cities }: { cities: string[] }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => toggleInCsv("spec", s)}
-                  className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                  className={`rounded-full px-5 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     active
                       ? "bg-brand text-on-brand"
                       : "text-faint hover:text-ink"
@@ -184,7 +184,7 @@ export default function Filters({ cities }: { cities: string[] }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => toggleInCsv("propertyType", t)}
-                  className={`rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                  className={`rounded-full border px-4 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     active
                       ? "border-brand bg-brand text-on-brand"
                       : "border-line-strong bg-surface-2 text-dmuted hover:border-brand hover:text-ink"
@@ -214,7 +214,7 @@ function Field({
     <div>
       <label
         htmlFor={htmlFor}
-        className="mb-1.5 block text-[12.5px] font-medium text-faint"
+        className="mb-2 block text-sm text-faint"
       >
         {label}
       </label>
@@ -227,7 +227,7 @@ function SelectShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
       {children}
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+      <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
     </div>
   );
 }
