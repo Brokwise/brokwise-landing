@@ -21,8 +21,10 @@ const LINKS: { name: string; href: string; wide?: boolean }[] = [
   { name: "Support", href: "/support" },
 ];
 
-const Navbar = ({ showProperties }: { showProperties: boolean }) => {
-  const links = showProperties ? LINKS : LINKS.filter((l) => l.href !== "/properties");
+const Navbar = ({ showProperties, showDirectory }: { showProperties: boolean; showDirectory: boolean }) => {
+  const links = LINKS.filter(
+    (l) => (l.href !== "/properties" || showProperties) && (l.href !== "/directory" || showDirectory)
+  );
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
