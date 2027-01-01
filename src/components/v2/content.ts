@@ -8,6 +8,7 @@
 
 export const APP_URL = "https://app.brokwise.com";
 export const REGISTER_URL = "https://app.brokwise.com/get-started";
+export const LOGIN_URL = "https://app.brokwise.com/login";
 
 /** Cal.com booking embed attributes (shared with the legacy hero). */
 export const CAL = {
@@ -164,12 +165,20 @@ export const STEPS = [
     body: "Complete KYC and join verified brokers.",
   },
   {
+    title: "Search the Marketplace",
+    body: "Browse live listings as a list or on the map.",
+  },
+  {
     title: "Post a Requirement",
-    body: "Share your buyer requirements or available inventory.",
+    body: "Share what your buyer needs and receive proposals.",
+  },
+  {
+    title: "Post a Property",
+    body: "Add your inventory and reach brokers across cities.",
   },
   {
     title: "Connect & Close",
-    body: "Receive proposals, share your contact details and close your deals.",
+    body: "Share contact details and close the deal together.",
   },
 ] as const;
 

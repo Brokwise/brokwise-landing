@@ -191,6 +191,8 @@ function features(plan: PublicPlan): { label: string; included: boolean }[] {
 
 export default function Pricing() {
   const [term, setTerm] = useState<Term>("quarterly");
+  // Position of the card the visitor clicked; no plan stands out until one is chosen.
+  const [selected, setSelected] = useState<number | null>(null);
   const [plans, setPlans] = useState<PublicPlan[]>(PLANS_FALLBACK);
 
   // Fetch the count-up code once the page has settled, then re-render so every amount uses it.
@@ -280,14 +282,14 @@ export default function Pricing() {
         </div>
 
         {/* Each card: a price panel inset at the top, the allowances, then the action.
-            The badged plan is the dark card, so the eye lands on it first. */}
+            Clicking a card selects it, which turns it dark; only the button goes to checkout. */}
         <div className="mx-auto mt-12 grid max-w-md gap-4 lg:max-w-none lg:grid-cols-3">
           {cards.map((plan, slot) => {
             // During an offer the discount line replaces the plan-vs-plan saving.
             const onOffer = planDiscount(plan) !== null;
             const saving = onOffer ? null : headlineSaving(plan, byCode);
             const badge = plan.badge ? BADGE_LABELS[plan.badge] : null;
-            const dark = Boolean(badge);
+            const dark = slot === selected;
 
             return (
               <div
@@ -295,7 +297,7 @@ export default function Pricing() {
                 // mounted, so its amounts count from the old values to the new ones
                 key={slot}
                 className={cn(
-                  "flex flex-col p-2",
+                  "relative flex flex-col p-2 transition-[background-color,border-color,color,box-shadow] duration-300",
                   dark
                     ? "rounded-[28px] border border-v2-gold/50 bg-v2-navy text-white shadow-[0_32px_56px_-28px_rgba(6,11,19,0.7)]"
                     : "v2-bento text-v2-ink",
@@ -303,12 +305,22 @@ export default function Pricing() {
               >
                 <div
                   className={cn(
-                    "p-6",
+                    "p-6 transition-colors duration-300",
                     dark ? "rounded-[20px] bg-white/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" : "v2-stage",
                   )}
                 >
                   <div className="flex min-h-6 items-center justify-between gap-2">
-                    <h3 className="text-sm font-medium">{plan.name}</h3>
+                    <h3 className="text-sm font-medium">
+                      {/* stretched over the whole card, so clicking anywhere on it selects the plan */}
+                      <button
+                        type="button"
+                        aria-pressed={dark}
+                        onClick={() => setSelected(slot)}
+                        className="text-left outline-none after:absolute after:inset-0 after:z-[1] after:cursor-pointer after:rounded-[28px] focus-visible:after:ring-2 focus-visible:after:ring-v2-gold-2"
+                      >
+                        {plan.name}
+                      </button>
+                    </h3>
                     {badge && (
                       <span className="v2-gold-chip rounded-full px-3 py-1 text-[11px] font-medium leading-none">
                         {badge}
@@ -347,7 +359,7 @@ export default function Pricing() {
 
                 <button
                   onClick={() => checkout(plan)}
-                  className={cn("v2-btn w-full py-3 text-sm font-medium", dark ? "v2-btn-gold" : "v2-btn-light")}
+                  className={cn("v2-btn relative z-10 w-full py-3 text-sm font-medium", dark ? "v2-btn-gold" : "v2-btn-light")}
                 >
                   Get {plan.name}
                 </button>

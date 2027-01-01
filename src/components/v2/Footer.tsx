@@ -113,10 +113,10 @@ export default async function Footer() {
         </div>
       </div>
 
-      {/* The name, large and faint, sinking off the bottom edge */}
+      {/* The name, large and faint. The line box must cover the whole glyphs: the gradient is clipped to it */}
       <p
         aria-hidden
-        className="pointer-events-none mt-10 select-none whitespace-nowrap bg-gradient-to-b from-v2-gold/20 to-v2-gold/0 bg-clip-text text-center font-display text-[clamp(5rem,19vw,17rem)] leading-[0.72] tracking-tight text-transparent"
+        className="pointer-events-none mt-8 select-none whitespace-nowrap bg-gradient-to-b from-v2-gold/20 to-v2-gold/5 bg-clip-text text-center font-display text-[clamp(5rem,19vw,17rem)] leading-[1.15] tracking-tight text-transparent"
       >
         Brokwise
       </p>

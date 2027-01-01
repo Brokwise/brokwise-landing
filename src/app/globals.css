@@ -417,6 +417,7 @@
    The key light comes from the upper left, in the image and here.
    ───────────────────────────────────────────────────────────── */
 .v2-phone {
+  scroll-margin-block: 24px;
   position: relative;
   container-type: inline-size;
   aspect-ratio: 892 / 1786;
@@ -484,6 +485,11 @@
   background-repeat: no-repeat;
   background-position: 22% 0;
 }
+/* A "How it Works" demo screen (StepDemos.tsx): sized in em, with the em tied to the phone's width */
+.v2-demo {
+  font-size: 3.33cqw;
+  line-height: 1.35;
+}
 /* Soft shadow thrown down and to the right, away from the light */
 .v2-phone-shadow {
   position: absolute;
@@ -520,7 +526,7 @@
 /* Curtain: light rising from the floor. Dark above for the headline, dissolving before the section ends. */
 .v2-aurora-curtain {
   background-image: url("/images/v2/aurora-curtain.webp");
-  opacity: 0.5; /* a quiet backdrop, not a feature */
+  opacity: 0.25; /* a quiet backdrop, not a feature */
   background-position: center bottom;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 82%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 82%, transparent 100%);
@@ -538,7 +544,7 @@
 /* Beam: one diagonal band of light, rising left to right */
 .v2-aurora-beam {
   background-image: url("/images/v2/aurora-beam.webp");
-  opacity: 0.42;
+  opacity: 0.21;
   background-position: center;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 84%, transparent 100%);

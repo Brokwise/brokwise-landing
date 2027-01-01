@@ -5,9 +5,20 @@ import Link from "next/link";
 import { Bell, Check } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
 import { CAL, CTA_CHECKLIST, REGISTER_URL } from "./content";
+import gsap from "gsap";
+import { useScene, type Parts } from "./useScene";
 import { HandPhone, RealMarketplaceScreen } from "./MobileScreens";
 
+// The alert slides in once and its bell rings.
+function alertArrives(q: Parts) {
+  return gsap
+    .timeline()
+    .fromTo(q("alert"), { opacity: 0, y: 48, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "back.out(1.4)" }, 0.3)
+    .to(q("bell"), { keyframes: { rotation: [0, 18, -16, 12, -8, 0] }, duration: 0.7, repeat: 1, ease: "none" }, 1);
+}
+
 export default function CtaBand() {
+  const scene = useScene<HTMLDivElement>(alertArrives);
   return (
     <section className="bg-v2-paper px-6 py-6 md:px-8">
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl border border-v2-gold/20 bg-v2-navy">
@@ -85,16 +96,16 @@ export default function CtaBand() {
           {/* A hand holding the phone, rising from the bottom of the card, showing a live requirement alert */}
           <div className="hidden justify-end self-end md:flex">
             {/* Window onto a fixed-size stage: the hand runs off the bottom and left, and the stage scales as one piece */}
-            <div className="relative h-[350px] w-[300px] lg:h-[560px] lg:w-[440px]">
+            <div ref={scene} className="relative h-[350px] w-[300px] lg:h-[560px] lg:w-[440px]">
               <div className="absolute right-0 top-0 origin-top-right scale-[0.62] lg:scale-100">
                 <HandPhone>
                   <RealMarketplaceScreen />
                 </HandPhone>
 
                 {/* The requirement arriving: a notification floating off the phone's lower right */}
-                <div className="absolute left-[344px] top-[396px] flex w-[304px] items-center gap-3 whitespace-nowrap rounded-2xl bg-white p-4 text-v2-ink shadow-[0_24px_48px_-12px_rgba(0,0,0,0.55)]">
+                <div data-a="alert" className="absolute left-[344px] top-[396px] flex w-[304px] items-center gap-3 whitespace-nowrap rounded-2xl bg-white p-4 text-v2-ink shadow-[0_24px_48px_-12px_rgba(0,0,0,0.55)]">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-v2-gold/20 text-v2-gold-2">
-                    <Bell className="h-5 w-5" />
+                    <Bell data-a="bell" className="h-5 w-5" />
                   </span>
                   <div>
                     <p className="font-display text-sm leading-tight">New requirement</p>
