@@ -187,7 +187,8 @@ export default function Hero() {
 
         {/* Non-overlapping 3-Phone Centered Podium (Thrive App-inspired symmetry) */}
         {/* Phones are solid and sit above the aurora (no fade or clip, so the light never shows through them) */}
-        <div className="relative z-10 mx-auto max-w-5xl pb-4 pt-12">
+        {/* The top padding leaves room for the phones to grow and lift towards the rating on scroll */}
+        <div className="relative z-10 mx-auto max-w-5xl pb-4 pt-20">
           <div className="flex items-end justify-center gap-6 lg:gap-10">
             {/* Left Recessed Phone — Real Marketplace Feed */}
             <div

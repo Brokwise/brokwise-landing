@@ -15,7 +15,6 @@ import {
   Home,
   KeyRound,
   Lock,
-  MapPin,
   MessageSquare,
   Plus,
   Search,
@@ -136,11 +135,15 @@ function poseVars(el: Element) {
   return { body, shadow };
 }
 
-/** Move a phone to a pose with an ordinary timed tween (pass duration 0 to set it at once). */
-export function posePhone(el: Element, to: PhoneTilt, vars: gsap.TweenVars) {
-  const { body, shadow } = poseVars(el);
-  gsap.to(el.querySelector(".v2-phone-body"), { ...body(to), overwrite: true, ...vars });
-  gsap.to(el.querySelector(".v2-phone-shadow"), { ...shadow(to), overwrite: true, ...vars });
+/** Add a move to pose `to` to a timeline. `from` is needed on the first move: GSAP cannot read the CSS pose back. */
+export function addPose(tl: gsap.core.Timeline, el: Element, to: PhoneTilt, at: number, duration: number, from?: PhoneTilt) {
+  const poses = poseVars(el);
+  (["body", "shadow"] as const).forEach((part) => {
+    const target = el.querySelector(`.v2-phone-${part}`);
+    const vars = { ...poses[part](to), duration, ease: "sine.inOut" };
+    if (from) tl.fromTo(target, poses[part](from), vars, at);
+    else tl.to(target, vars, at);
+  });
 }
 
 /** Scrub a phone between two poses as the page scrolls. */
@@ -269,7 +272,7 @@ export function HandPhone({
   );
 }
 
-function MobileBottomNav({
+export function MobileBottomNav({
   active = "Home",
   dark = false,
 }: {
@@ -338,7 +341,6 @@ export function RealStartScreen() {
     { icon: FileText, title: "My Enquiries", desc: "6 active buyer briefs" },
     { icon: Users, title: "Broker Network", desc: "3,200+ Aadhaar verified" },
     { icon: Bookmark, title: "Saved Bookmarks", desc: "9 shortlisted units" },
-    { icon: MapPin, title: "Broker Directory", desc: "Public profile active" },
   ];
 
   return (
@@ -354,8 +356,10 @@ export function RealStartScreen() {
         </div>
 
         {/* Real StartScreenView Navy Photo Hero Card */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#10192E] via-[#162946] to-[#1F3A5F] p-4 text-white">
-          <div className="flex items-end justify-between gap-2 pt-7">
+        <div className="relative overflow-hidden rounded-2xl p-4 text-white">
+          <Image src="/images/v2/listing-tower.webp" alt="" fill sizes="340px" className="object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1420]/90 via-[#0B1420]/45 to-[#0B1420]/10" />
+          <div className="relative flex items-end justify-between gap-2 pt-9">
             <div>
               <p className="font-display text-[16px] font-normal leading-tight">
                 Marketplace
@@ -425,7 +429,7 @@ export function RealStartScreen() {
 export function RealMarketplaceScreen() {
   return (
     <>
-      <div className="space-y-3 px-3.5 pb-3 pt-2">
+      <div className="space-y-2.5 px-3.5 pb-2.5 pt-1.5">
         {/* Airbnb-style search pill */}
         <div className="flex items-center justify-between rounded-full border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs">
           <div className="flex items-center gap-2">
@@ -449,8 +453,10 @@ export function RealMarketplaceScreen() {
 
         {/* Real PropertyCard 1 */}
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2.5">
-          <div className="relative h-[108px] rounded-xl bg-gradient-to-br from-[#182C46] to-[#0E1B2C] p-3 text-white">
-            <span className="inline-block rounded-full bg-v2-gold px-2 py-0.5 text-[8px] font-normal text-[#0B1420]">
+          <div className="relative h-[90px] overflow-hidden rounded-xl p-3 text-white">
+            <Image src="/images/v2/listing-living.webp" alt="" fill sizes="340px" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B1420]/75 via-transparent to-transparent" />
+            <span className="relative inline-block rounded-full bg-v2-gold px-2 py-0.5 text-[8px] font-normal text-[#0B1420]">
               SALE · 30-DAY VERIFIED
             </span>
             <p className="absolute bottom-2.5 left-3 font-display text-[16px] font-normal">
@@ -467,33 +473,22 @@ export function RealMarketplaceScreen() {
           </div>
         </div>
 
-        {/* Real PropertyCard 2 */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3">
-          <div className="flex items-center justify-between">
-            <p className="text-[9.5px] font-normal uppercase tracking-wide text-[#B88228]">
-              ₹ 4.90 Cr · Commercial Plot
-            </p>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[8px] font-normal text-emerald-700">
-              Verified
-            </span>
+        {/* Compact rows, as the app shows them in list view */}
+        {[
+          { photo: "plot", price: "₹ 4.90 Cr", title: "Corner Plot 500 Sq.Yd", place: "Sector 65, Gurugram" },
+          { photo: "bedroom", price: "₹ 1.95 Cr", title: "3 BHK Ready Floor", place: "Sector 50, Noida" },
+        ].map((l) => (
+          <div key={l.title} className="flex gap-3 rounded-2xl border border-slate-200/80 bg-white p-2">
+            <div className="relative h-[48px] w-[62px] shrink-0 overflow-hidden rounded-xl">
+              <Image src={`/images/v2/listing-${l.photo}.webp`} alt="" fill sizes="160px" className="object-cover" />
+            </div>
+            <div className="min-w-0 py-0.5">
+              <p className="font-display text-[12.5px] leading-tight text-[#0B1420]">{l.price}</p>
+              <p className="mt-0.5 text-[10.5px] font-medium text-[#0B1420]">{l.title}</p>
+              <p className="text-[9.5px] text-slate-500">{l.place}</p>
+            </div>
           </div>
-          <p className="mt-1 font-display text-[11.5px] font-medium text-[#0B1420]">
-            Corner Plot 500 Sq.Yd · Gurugram
-          </p>
-          <p className="mt-0.5 text-[9.5px] text-slate-500">
-            Golf Course Ext · Direct Mandate
-          </p>
-        </div>
-
-        {/* Real PropertyCard 3 */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3">
-          <p className="text-[9.5px] font-normal uppercase tracking-wide text-[#B88228]">
-            ₹ 1.95 Cr · Builder Floor
-          </p>
-          <p className="mt-0.5 font-display text-[11.5px] font-medium text-[#0B1420]">
-            3 BHK Ready Floor · Sector 50, Noida
-          </p>
-        </div>
+        ))}
       </div>
       <MobileBottomNav active="Market" />
     </>
@@ -507,14 +502,14 @@ export function RealCreationStartScreen() {
   const checklist = [
     "Preferred city and localities",
     "Property category, type and size",
-    "Minimum and maximum budget range",
-    "Facing, road width or society preferences",
+    "Minimum and maximum budget",
+    "Facing, road width or society",
     "Additional client notes or urgency",
   ];
 
   return (
     <>
-      <div className="space-y-3.5 px-3.5 pb-3 pt-2">
+      <div className="space-y-3 px-3.5 pb-2 pt-1">
         <div className="flex items-center gap-2">
           <ArrowLeft className="h-3.5 w-3.5 text-[#0B1420]" />
           <span className="font-display text-[14px] font-normal text-[#0B1420]">

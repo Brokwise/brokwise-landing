@@ -6,14 +6,14 @@ import Image from "next/image";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { metaPixel } from "@/lib/fpixel";
-import { REGISTER_URL } from "./content";
+import { LOGIN_URL, REGISTER_URL } from "./content";
 
 // `wide`: shown in the desktop bar only from xl. Eight links do not fit on
-// one line at lg, and Testimonials is the least needed to get around.
+// one line at lg beside Log in and Join Now, and these two are the least needed to get around.
 const LINKS: { name: string; href: string; wide?: boolean }[] = [
   { name: "Testimonials", href: "/#testimonials", wide: true },
   { name: "How It Works", href: "/#how-it-works" },
-  { name: "Why Brokwise", href: "/#features" },
+  { name: "Why Brokwise", href: "/#features", wide: true },
   { name: "Pricing", href: "/#pricing" },
   { name: "FAQs", href: "/#faq" },
   { name: "Properties", href: "/properties" },
@@ -85,9 +85,15 @@ const Navbar = ({ showProperties, showDirectory }: { showProperties: boolean; sh
 
         <div className="flex items-center gap-3">
           <Link
+            href={LOGIN_URL}
+            className="v2-btn v2-btn-ghost v2-btn-sm hidden whitespace-nowrap px-5 py-2 text-sm font-medium text-white lg:inline-flex"
+          >
+            Log in
+          </Link>
+          <Link
             href={REGISTER_URL}
             onClick={() => trackSignup("v2_nav_desktop")}
-            className="v2-btn v2-btn-gold v2-btn-sm hidden px-6 py-2 text-sm font-medium lg:inline-flex"
+            className="v2-btn v2-btn-gold v2-btn-sm hidden whitespace-nowrap px-6 py-2 text-sm font-medium lg:inline-flex"
           >
             Join Now
           </Link>
@@ -104,7 +110,7 @@ const Navbar = ({ showProperties, showDirectory }: { showProperties: boolean; sh
       {/* Mobile overlay */}
       <div
         className={cn(
-          "pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 bg-v2-navy/95 transition-opacity duration-300 lg:hidden",
+          "pointer-events-auto fixed inset-0 z-40 flex flex-col items-center gap-5 overflow-y-auto bg-v2-navy/95 pb-6 pt-24 [justify-content:safe_center] transition-opacity duration-300 lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       >
@@ -127,6 +133,13 @@ const Navbar = ({ showProperties, showDirectory }: { showProperties: boolean; sh
           className="v2-btn v2-btn-gold mt-2 px-8 py-3 text-lg font-medium"
         >
           Join Now
+        </Link>
+        <Link
+          href={LOGIN_URL}
+          onClick={() => setOpen(false)}
+          className="v2-btn v2-btn-ghost px-8 py-3 text-lg font-medium text-white"
+        >
+          Log in
         </Link>
       </div>
     </header>
