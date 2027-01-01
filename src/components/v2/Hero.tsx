@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, UserPlus, ShieldCheck, Star, StarHalf } from "lucide-react";
-import { getCalApi } from "@calcom/embed-react";
 import { metaPixel } from "@/lib/fpixel";
 import { CAL, HERO_BULLETS, REGISTER_URL, STATS } from "./content";
 import {
@@ -13,54 +12,42 @@ import {
   RealStartScreen,
 } from "./MobileScreens";
 import Aurora from "./Aurora";
-import SplitText from "@/components/SplitText";
 import ShinyText from "@/components/ShinyText";
-import { cn } from "@/lib/utils";
 
 const DEFAULT_PROMO = {
   enabled: true,
   label: "Free early bird offer is on",
 };
 
-// The entrance, in milliseconds after the fonts are ready. The first heading line starts at 0.
-const ENTRANCE: [stage: number, at: number][] = [
-  [1, 450], // second heading line
-  [2, 1100], // bullets, buttons, rating
-  [3, 1600], // phones rise in
-];
-
 export default function Hero() {
   const [promo, setPromo] = useState(DEFAULT_PROMO);
-  // How far the entrance has got (see ENTRANCE). Everything after the heading waits for its stage.
-  const [stage, setStage] = useState(0);
+  const calLoadedRef = useRef(false);
 
+  const ensureCalLoaded = useCallback(() => {
+    if (calLoadedRef.current) return;
+    calLoadedRef.current = true;
+    import("@calcom/embed-react")
+      .then(({ getCalApi }) => getCalApi({ namespace: CAL.namespace }))
+      .then((cal) => cal("ui", { hideEventTypeDetails: false, layout: "month_view" }))
+      .catch(() => {
+        calLoadedRef.current = false;
+      });
+  }, []);
+
+  // Defer Cal.com embed initialization until browser idle so it doesn't compete
+  // with LCP or initial hydration; also warm up on demo button hover/focus.
   useEffect(() => {
-    let alive = true;
-    const timers: number[] = [];
-    (document.fonts?.ready ?? Promise.resolve()).then(() => {
-      if (!alive) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setStage(3);
-      ENTRANCE.forEach(([next, at]) => timers.push(window.setTimeout(() => setStage(next), at)));
-    });
-    return () => {
-      alive = false;
-      timers.forEach(clearTimeout);
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
-  }, []);
-
-  // Fades and lifts an element in once the entrance reaches `at`.
-  const reveal = (at: number) =>
-    cn(
-      "transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none",
-      stage >= at ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
-    );
-
-  useEffect(() => {
-    (async () => {
-      const cal = await getCalApi({ namespace: CAL.namespace });
-      cal("ui", { hideEventTypeDetails: false, layout: "month_view" });
-    })();
-  }, []);
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => ensureCalLoaded(), { timeout: 3000 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(ensureCalLoaded, 2500);
+    return () => window.clearTimeout(timer);
+  }, [ensureCalLoaded]);
 
   useEffect(() => {
     const base = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -99,33 +86,13 @@ export default function Hero() {
           )}
 
           <h1 className="font-display text-[2.5rem] font-normal leading-[1.04] tracking-tight sm:text-5xl md:text-6xl lg:text-[4.25rem]">
-            {/* Letters rise in one after another; the second line follows the first.
-                Until its turn the second line is an invisible copy, so nothing shifts. */}
-            <SplitText
-              tag="span"
-              text="India's Verified Network for"
-              className="text-v2-mist"
-              trigger="load"
-              delay={22}
-              duration={0.7}
-            />
+            <span className="text-v2-mist">India&apos;s Verified Network for</span>
             <br />
-            {stage >= 1 ? (
-              <SplitText
-                tag="span"
-                text="Real Estate Brokers."
-                className="text-v2-gold"
-                trigger="load"
-                delay={22}
-                duration={0.7}
-              />
-            ) : (
-              <span className="invisible inline-block">Real Estate Brokers.</span>
-            )}
+            <span className="text-v2-gold">Real Estate Brokers.</span>
           </h1>
 
           {/* Compact horizontal trust bullets */}
-          <ul className={cn("mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/85", reveal(2))}>
+          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/85">
             {HERO_BULLETS.map((b) => (
               <li key={b} className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-v2-gold" />
@@ -135,20 +102,23 @@ export default function Hero() {
           </ul>
 
           {/* Dual CTAs */}
-          <div className={cn("mt-8 flex flex-col gap-4 delay-100 sm:flex-row", reveal(2))}>
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row">
             <button
               type="button"
               data-cal-namespace={CAL.namespace}
               data-cal-link={CAL.link}
               data-cal-config={CAL.config}
-              onClick={() =>
+              onMouseEnter={ensureCalLoaded}
+              onFocus={ensureCalLoaded}
+              onClick={() => {
+                ensureCalLoaded();
                 metaPixel.trackWithBrokwiseCustom(
                   "Schedule",
                   { content_name: "V2 Hero Book a Demo" },
                   "BW_Hero_BookDemo_Click",
                   { placement: "v2_hero" },
-                )
-              }
+                );
+              }}
               className="v2-btn v2-btn-gold group inline-flex items-center justify-center gap-2 px-8 py-3 text-base font-medium"
             >
               <CalendarDays className="h-5 w-5" />
@@ -172,7 +142,7 @@ export default function Hero() {
           </div>
 
           {/* Social proof */}
-          <div className={cn("mt-6 flex items-center justify-center gap-2 delay-200", reveal(2))}>
+          <div className="mt-6 flex items-center justify-center gap-2">
             <div className="flex gap-1">
               {Array.from({ length: 4 }).map((_, i) => (
                 <Star key={i} className="h-4 w-4 fill-v2-gold text-v2-gold" />
@@ -192,8 +162,8 @@ export default function Hero() {
           <div className="flex items-end justify-center gap-6 lg:gap-10">
             {/* Left Recessed Phone — Real Marketplace Feed */}
             <div
-              className={cn("hidden w-[268px] shrink-0 translate-y-10 lg:block", stage >= 3 ? "v2-phone-rise" : "opacity-0")}
-              style={{ "--d": "0.25s" } as React.CSSProperties}
+              className="v2-phone-rise hidden w-[268px] shrink-0 translate-y-10 lg:block"
+              style={{ "--d": "0.15s" } as React.CSSProperties}
             >
               {/* Starts tucked behind the centre phone, then fans out and rises on scroll */}
               <IPhoneFrame
@@ -206,7 +176,7 @@ export default function Hero() {
             </div>
 
             {/* Center Elevated Pedestal Phone — Real StartScreenView */}
-            <div className={cn("relative z-10 w-[290px] shrink-0 sm:w-[318px]", stage >= 3 ? "v2-phone-rise" : "opacity-0")}>
+            <div className="v2-phone-rise relative z-10 w-[290px] shrink-0 sm:w-[318px]">
               <IPhoneFrame
                 tilt={{ x: 16, s: 0.96 }}
                 tiltTo={{ x: -6, ty: -8, s: 1.06 }}
@@ -218,8 +188,8 @@ export default function Hero() {
 
             {/* Right Recessed Phone — Real CreationStart (Post a Requirement) */}
             <div
-              className={cn("hidden w-[268px] shrink-0 translate-y-10 lg:block", stage >= 3 ? "v2-phone-rise" : "opacity-0")}
-              style={{ "--d": "0.25s" } as React.CSSProperties}
+              className="v2-phone-rise hidden w-[268px] shrink-0 translate-y-10 lg:block"
+              style={{ "--d": "0.15s" } as React.CSSProperties}
             >
               <IPhoneFrame
                 tilt={{ x: 8, y: -40, z: 7, tx: -24, ty: 12, tz: -45, s: 0.9 }}
@@ -251,7 +221,7 @@ export default function Hero() {
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.06] lg:h-12 lg:w-12">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.icon} alt="" className="h-5 w-5 lg:h-6 lg:w-6" />
+                  <img src={s.icon} alt="" width={24} height={24} className="h-5 w-5 lg:h-6 lg:w-6" />
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="font-display text-xl font-normal leading-tight text-v2-gold sm:text-2xl lg:text-3xl">

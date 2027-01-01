@@ -28,6 +28,8 @@ export default function CtaBand() {
             src="/hero.webp"
             alt=""
             fill
+            sizes="(max-width: 768px) 100vw, 1152px"
+            quality={65}
             className="object-cover object-right opacity-25"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-v2-navy via-v2-navy/92 to-v2-navy/50" />

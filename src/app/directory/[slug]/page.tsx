@@ -55,11 +55,24 @@ export async function generateMetadata({
     `${p.displayName} works across ${areas || p.city || "multiple areas"} in ${p.specializations
       .map((s) => SPEC_LABEL[s])
       .join("/")} across ${p.propertyCategories.map((c) => CATEGORY_LABEL[c]).join(", ")}.`;
+  const canonical = `${SITE_URL}/directory/${p.slug}`;
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/directory/${p.slug}` },
-    openGraph: { title, description, type: "profile" },
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: "profile",
+      images: p.avatarImage ? [{ url: p.avatarImage, alt: p.displayName }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: p.avatarImage ? [p.avatarImage] : undefined,
+    },
   };
 }
 
@@ -124,14 +137,39 @@ export default async function ProfilePage({
 
   const rail = await buildRail(p, isCompany);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "RealEstateAgent",
-    name: p.displayName,
-    areaServed: p.areas.map((a) => a.label),
-    address: p.city ? { "@type": "PostalAddress", addressLocality: p.city } : undefined,
-    knowsAbout: p.propertyCategories.map((c) => CATEGORY_LABEL[c]),
-  };
+  const profileUrl = `${SITE_URL}/directory/${p.slug}`;
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "RealEstateAgent",
+      name: p.displayName,
+      url: profileUrl,
+      image: p.avatarImage || undefined,
+      description: p.about || undefined,
+      identifier: p.reraNumber || undefined,
+      areaServed: p.areas.length > 0 ? p.areas.map((a) => a.label) : undefined,
+      address: p.city
+        ? {
+            "@type": "PostalAddress",
+            addressLocality: p.city,
+            addressCountry: "IN",
+          }
+        : undefined,
+      knowsAbout:
+        p.propertyCategories.length > 0
+          ? p.propertyCategories.map((c) => CATEGORY_LABEL[c])
+          : undefined,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Directory", item: `${SITE_URL}/directory` },
+        { "@type": "ListItem", position: 3, name: displayCase(p.displayName), item: profileUrl },
+      ],
+    },
+  ];
 
   return (
     <div className="landing-v2 bg-v2-navy font-sans">

@@ -38,20 +38,31 @@ function heading(q: ListingQuery): string {
   return `${what}${purpose}${q.city ? ` in ${q.city}` : ""}`;
 }
 
+function buildCanonical(q: ListingQuery): string {
+  const qs = new URLSearchParams();
+  if (q.city) qs.set("city", q.city);
+  if (q.listingPurpose) qs.set("listingPurpose", q.listingPurpose);
+  if (q.propertyCategory) qs.set("propertyCategory", q.propertyCategory);
+  const queryStr = qs.toString();
+  return queryStr ? `${SITE_URL}/properties?${queryStr}` : `${SITE_URL}/properties`;
+}
+
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const launch = await fetchMarketplaceLaunch();
   if (!launch.live) return { title: "Properties - coming soon", robots: { index: false, follow: true } };
   const q = readQuery(searchParams);
-  const title = `${heading(q)} from verified brokers | Brokwise`;
+  const title = `${heading(q)} from verified brokers`;
   const description = `Browse ${heading(q).toLowerCase()} listed by verified brokers on Brokwise. Your number stays private until you choose to share it.`;
   // Page 2+ and BHK filters are thin variants of the same page.
   const thin = Boolean(q.page && q.page !== "1") || Boolean(q.bhk);
+  const canonical = buildCanonical(q);
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/properties` },
+    alternates: { canonical },
     robots: thin ? { index: false, follow: true } : undefined,
-    openGraph: { title, description },
+    openGraph: { title: `${title} | Brokwise`, description, url: canonical },
+    twitter: { card: "summary_large_image", title: `${title} | Brokwise`, description },
   };
 }
 
@@ -62,9 +73,41 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
   const query = readQuery(searchParams);
   const { properties, total, page, totalPages } = await fetchListings(query);
 
+  const canonical = buildCanonical(query);
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: heading(query),
+      url: canonical,
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: total,
+        itemListElement: properties.map((p, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: p.propertyTitle || `${p.propertyType} in ${p.city ?? "India"}`,
+          url: `${SITE_URL}/properties/${p.propertyId ?? p.id}`,
+        })),
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Properties", item: `${SITE_URL}/properties` },
+      ],
+    },
+  ];
+
   return (
     <div className="landing-v2">
       <main className="directory-scope min-h-screen bg-paper text-ink">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <DirectoryHero
           eyebrow="Public listings"
           highlights={[

@@ -20,7 +20,7 @@ const fetchLaunches = cache(async (): Promise<Record<string, unknown> | null> =>
     // Every page reads this for the navbar, so a slow API must not hold the
     // page up: give up after 3s and fail closed.
     const res = await fetch(`${apiBase()}/utils/feature-launches`, {
-      cache: "no-store",
+      next: { revalidate: 60 },
       signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) return null;

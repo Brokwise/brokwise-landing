@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Public_Sans, Sora } from "next/font/google";
 import "./globals.css";
 import SiteNav from "@/components/site-nav";
@@ -7,6 +8,11 @@ import LayoutFooter from "@/components/layout-footer";
 import FacebookPixel from "@/components/facebook-pixel";
 import { PostHogProvider } from "@/components/posthog-provider";
 import { headers } from "next/headers";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+const DEFAULT_TITLE = "Brokwise — India's Verified Real Estate Broker Network";
+const DEFAULT_DESCRIPTION =
+  "Connect with Aadhaar & RERA-verified real estate brokers across India. Post live property requirements, access validated inventory, and close deals with 100% contact privacy.";
 
 const publicSans = Public_Sans({
   subsets: ["latin"],
@@ -21,9 +27,52 @@ const sora = Sora({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-export const metadata = {
-  title: "Brokwise",
-  description: "Connect. Transact. Grow.",
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    template: "%s | Brokwise",
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: "Brokwise",
+  keywords: [
+    "Brokwise",
+    "real estate broker network India",
+    "verified real estate brokers",
+    "RERA verified brokers",
+    "Aadhaar verified property brokers",
+    "broker-to-broker property marketplace",
+    "co-broking platform India",
+    "real estate requirements India",
+    "property listings for brokers",
+  ],
+  authors: [{ name: "Brokwise", url: SITE_URL }],
+  creator: "Brokwise",
+  publisher: "Brokwise",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: SITE_URL,
+    siteName: "Brokwise",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
 };
 
 // Read from env so the ID can be rotated without a code change.

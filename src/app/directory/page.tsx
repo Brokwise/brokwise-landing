@@ -9,14 +9,57 @@ import Pagination from "@/components/directory/Pagination";
 import BrokerSignupCta from "@/components/directory/BrokerSignupCta";
 import Aurora from "@/components/v2/Aurora";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+
 export const dynamic = "force-dynamic";
 
 // Until an admin launches the directory (admin Settings > Feature launches),
 // the page shows a coming-soon placeholder and fetches no profiles.
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Record<string, string | string[] | undefined>;
+}): Promise<Metadata> {
   const launch = await fetchDirectoryLaunch();
   // Keep the placeholder out of search results; the real listing is indexable.
-  return launch.live ? {} : { robots: { index: false, follow: true } };
+  if (!launch.live) {
+    return {
+      title: "Broker Directory — Coming Soon",
+      robots: { index: false, follow: true },
+    };
+  }
+
+  const city = pick(searchParams.city);
+  const q = pick(searchParams.q);
+  const page = pick(searchParams.page);
+  const title = city
+    ? `Verified Real Estate Brokers in ${city}`
+    : "Find a Verified Real Estate Broker in India";
+  const description = city
+    ? `Browse RERA & Aadhaar-verified real estate brokers, agencies, and channel partners in ${city} on Brokwise. Send enquiries with 100% contact privacy.`
+    : "Browse RERA & Aadhaar-verified real estate brokers, agencies, and channel partners across India by city, area, and specialisation on Brokwise.";
+
+  const thin = Boolean(q) || Boolean(page && page !== "1");
+  const canonical = city
+    ? `${SITE_URL}/directory?city=${encodeURIComponent(city)}`
+    : `${SITE_URL}/directory`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    robots: thin ? { index: false, follow: true } : undefined,
+    openGraph: {
+      title: `${title} | Brokwise`,
+      description,
+      url: canonical,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | Brokwise`,
+      description,
+    },
+  };
 }
 
 const CITIES = ["Jaipur", "Bengaluru", "Pune", "Hyderabad"];
@@ -47,9 +90,44 @@ export default async function ListingPage({
 
   const { profiles, total, page, totalPages } = await fetchProfiles(params);
 
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: params.city
+        ? `Verified Real Estate Brokers in ${params.city}`
+        : "Verified Real Estate Broker Directory",
+      url: params.city
+        ? `${SITE_URL}/directory?city=${encodeURIComponent(params.city)}`
+        : `${SITE_URL}/directory`,
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: total,
+        itemListElement: profiles.map((p, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: p.displayName,
+          url: `${SITE_URL}/directory/${p.slug}`,
+        })),
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Directory", item: `${SITE_URL}/directory` },
+      ],
+    },
+  ];
+
   return (
     <div className="landing-v2">
       <main className="directory-scope min-h-screen bg-paper text-ink">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <DirectoryHero
           title="Find a verified broker who knows your neighbourhood."
           subtitle="Browse brokers, agencies and channel partners by city, area and specialisation, then send an enquiry. Their contact stays private until they reach out to you."
