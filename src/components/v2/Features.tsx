@@ -26,7 +26,7 @@ import { useScene, type Parts } from "./useScene";
 /** A month of listings on a 30-day ruler, with today marked and one listing due for re-verification. */
 function InventoryVisual() {
   const chips = [
-    { name: "4 BHK Flat", bar: "bg-emerald-500", grow: "flex-[3]" },
+    { name: "4 BHK Flat", bar: "bg-v2-green", grow: "flex-[3]" },
     { name: "Shop", bar: "bg-sky-500", grow: "flex-[2]" },
     { name: "Corner Plot", due: true, grow: "flex-[3]" },
     { name: "Villa", bar: "bg-violet-500", grow: "flex-[2]" },
@@ -170,7 +170,7 @@ function NetworkVisual() {
       {brokers.map((b) => (
         <span key={b.photo} data-a="broker" className={cn("v2-tile absolute h-10 w-10 p-0.5", b.pos)}>
           <Image src={b.photo} alt="" width={72} height={72} className="h-full w-full rounded-[10px] object-cover" />
-          <span data-a="check" className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white">
+          <span data-a="check" className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white bg-v2-green text-white">
             <Check className="h-2 w-2" strokeWidth={4} />
           </span>
         </span>
@@ -284,7 +284,7 @@ function BoostVisual() {
       <div className="flex items-end justify-between">
         <span data-a="multiple" className="origin-left font-display text-2xl leading-none text-v2-ink inline-block">3x</span>
         <span data-a="boosted" className="v2-tile flex items-center gap-1.5 !rounded-full px-2 py-1 text-[10px] leading-none text-v2-ink">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span className="h-1.5 w-1.5 rounded-full bg-v2-green" />
           Boosted
         </span>
       </div>

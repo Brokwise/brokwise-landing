@@ -112,7 +112,7 @@ export default function CtaBand() {
                     <p className="mt-1 text-xs text-v2-ink/55">4 BHK · Vaishali Nagar</p>
                   </div>
                   <div className="ml-auto text-right">
-                    <p className="text-sm font-medium leading-tight text-emerald-600">₹ 2.1 Cr</p>
+                    <p className="text-sm font-medium leading-tight text-v2-green">₹ 2.1 Cr</p>
                     <p className="mt-1 text-[11px] text-v2-ink/45">Just now</p>
                   </div>
                 </div>

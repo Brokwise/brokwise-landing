@@ -14,12 +14,12 @@ import {
   FileText,
   Home,
   KeyRound,
+  LayoutGrid,
   Lock,
-  MessageSquare,
   Plus,
   Search,
   SlidersHorizontal,
-  User,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -84,17 +84,21 @@ function ScreenChrome({ darkStatus, children }: { darkStatus: boolean; children:
     {/* Status bar: sits either side of the Dynamic Island, which is part of the frame image */}
     <div
       className={cn(
-        "v2-phone-status relative z-10 flex shrink-0 items-center justify-between text-[11px] font-medium tracking-tight",
+        "v2-phone-status relative z-10 flex shrink-0 items-center justify-between text-[3.24cqw] font-medium tracking-tight",
         darkStatus ? "text-white" : "text-[#0B1420]",
       )}
     >
       <span>9:41</span>
-      <span
-        className={cn(
-          "h-2.5 w-5 rounded-[3px] border",
-          darkStatus ? "border-white/70 bg-white/80" : "border-[#0B1420]/70 bg-[#0B1420]/80",
-        )}
-      />
+      <svg viewBox="0 0 62 12" className="h-[0.95em] w-auto" fill="currentColor">
+        <path d="M0 8.6a.9.9 0 0 1 .9-.9h1.2a.9.9 0 0 1 .9.9v1.5a.9.9 0 0 1-.9.9H.9a.9.9 0 0 1-.9-.9zM4.7 6.4a.9.9 0 0 1 .9-.9h1.2a.9.9 0 0 1 .9.9v3.7a.9.9 0 0 1-.9.9H5.6a.9.9 0 0 1-.9-.9zM9.4 3.8a.9.9 0 0 1 .9-.9h1.2a.9.9 0 0 1 .9.9v6.3a.9.9 0 0 1-.9.9h-1.2a.9.9 0 0 1-.9-.9zM14.1 1.4a.9.9 0 0 1 .9-.9h1.2a.9.9 0 0 1 .9.9v8.7a.9.9 0 0 1-.9.9H15a.9.9 0 0 1-.9-.9z" />
+        <g fill="none" stroke="currentColor" strokeWidth="1.7">
+          <path d="M21.6 4.3a8.6 8.6 0 0 1 11.8 0M23.9 6.9a5.2 5.2 0 0 1 7.2 0" />
+          <rect x="38" y=".8" width="20.4" height="10.4" rx="3.2" strokeWidth="1" opacity=".45" />
+        </g>
+        <path d="M27.5 8.1c-.8 0-1.5.3-2 .8l2 2.1 2-2.1c-.5-.5-1.2-.8-2-.8z" />
+        <rect x="39.6" y="2.4" width="17.2" height="7.2" rx="1.9" />
+        <path d="M59.6 4.3v3.4c.8-.3 1.3-.9 1.3-1.7s-.5-1.4-1.3-1.7z" opacity=".5" />
+      </svg>
     </div>
 
     {/* Screen Body */}
@@ -272,62 +276,40 @@ export function HandPhone({
   );
 }
 
-export function MobileBottomNav({
-  active = "Home",
-  dark = false,
-}: {
-  active?: "Home" | "Market" | "Enquiries" | "Profile";
-  dark?: boolean;
-}) {
-  const tabs = [
-    { label: "Home", icon: Home },
-    { label: "Market", icon: Building2 },
-    { label: "Enquiries", icon: MessageSquare },
-    { label: "Profile", icon: User },
-  ] as const;
+/** The app's phone tab bar (brokwise-app src/components/ui/bottom-nav.tsx). The marketplace sits under Home. */
+export function MobileBottomNav({ active = "Home", dark = false }: { active?: "Home" | "Menu"; dark?: boolean }) {
+  const tab = ({ label, icon: Icon }: { label: string; icon: React.ElementType }) => {
+    const isAct = label === active;
+    return (
+      <div
+        className={cn(
+          "flex flex-col items-center gap-[0.2em] font-medium",
+          isAct ? (dark ? "text-v2-gold" : "text-[#8A611A]") : dark ? "text-slate-400" : "text-slate-500",
+        )}
+      >
+        <span className={cn("flex h-[2.1em] w-[3.4em] items-center justify-center rounded-[0.9em]", isAct && (dark ? "bg-v2-gold/15" : "bg-v2-gold/20"))}>
+          <Icon className="h-[1.5em] w-[1.5em]" strokeWidth={isAct ? 2.1 : 1.7} />
+        </span>
+        <span className="text-[0.82em] leading-none">{label}</span>
+      </div>
+    );
+  };
 
   return (
+    // em tied to the phone's width, like .v2-demo
     <div
       className={cn(
-        "mt-auto flex items-center justify-around border-t px-2 pb-1 pt-2.5",
-        dark
-          ? "border-white/10 bg-[#0B1522]/95"
-          : "border-slate-200/80 bg-white/95",
+        "mt-auto grid w-full shrink-0 grid-cols-[1fr_1fr_auto_1fr_1fr] items-center border-t px-[0.4em] pb-[0.2em] pt-[0.6em] text-[3.33cqw] leading-[1.35]",
+        dark ? "border-white/10 bg-[#0B1522]/95" : "border-slate-200/80 bg-[#F8F8F7]",
       )}
     >
-      {tabs.map(({ label, icon: Icon }) => {
-        const isAct = label === active;
-        return (
-          <div key={label} className="flex flex-col items-center gap-0.5">
-            <Icon
-              className={cn(
-                "h-3.5 w-3.5",
-                isAct
-                  ? dark
-                    ? "text-v2-gold"
-                    : "text-[#B88228]"
-                  : dark
-                    ? "text-slate-500"
-                    : "text-slate-400",
-              )}
-            />
-            <span
-              className={cn(
-                "text-[8.5px] font-medium",
-                isAct
-                  ? dark
-                    ? "text-v2-gold font-medium"
-                    : "text-[#B88228] font-medium"
-                  : dark
-                    ? "text-slate-500"
-                    : "text-slate-400",
-              )}
-            >
-              {label}
-            </span>
-          </div>
-        );
-      })}
+      {tab({ label: "Home", icon: Home })}
+      {tab({ label: "Menu", icon: LayoutGrid })}
+      <span className="flex h-[3.5em] w-[3.5em] items-center justify-center rounded-[1.1em] bg-v2-gold text-v2-ink">
+        <Plus className="h-[1.8em] w-[1.8em]" strokeWidth={1.7} />
+      </span>
+      {tab({ label: "Network", icon: Users })}
+      {tab({ label: "Assistant", icon: Sparkles })}
     </div>
   );
 }
@@ -345,14 +327,17 @@ export function RealStartScreen() {
 
   return (
     <>
-      <div className="space-y-3.5 px-4 pb-3 pt-2">
-        <div>
-          <p className="font-display text-[18px] font-normal leading-tight text-[#0B1420]">
-            Good morning, Amit
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            What would you like to do?
-          </p>
+      <div className="min-h-0 overflow-hidden space-y-3.5 px-4 pb-3 pt-2">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-display text-[18px] font-normal leading-tight text-[#0B1420]">
+              Good morning, Amit
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              What would you like to do?
+            </p>
+          </div>
+          <Image src="/images/v2/broker-3.webp" alt="" width={96} height={96} className="h-9 w-9 rounded-full object-cover" />
         </div>
 
         {/* Real StartScreenView Navy Photo Hero Card */}
@@ -418,7 +403,7 @@ export function RealStartScreen() {
           </div>
         </div>
       </div>
-      <MobileBottomNav active="Home" />
+      <MobileBottomNav />
     </>
   );
 }
@@ -429,7 +414,7 @@ export function RealStartScreen() {
 export function RealMarketplaceScreen() {
   return (
     <>
-      <div className="space-y-2.5 px-3.5 pb-2.5 pt-1.5">
+      <div className="min-h-0 overflow-hidden space-y-2.5 px-3.5 pb-2.5 pt-1.5">
         {/* Airbnb-style search pill */}
         <div className="flex items-center justify-between rounded-full border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs">
           <div className="flex items-center gap-2">
@@ -475,22 +460,23 @@ export function RealMarketplaceScreen() {
 
         {/* Compact rows, as the app shows them in list view */}
         {[
-          { photo: "plot", price: "₹ 4.90 Cr", title: "Corner Plot 500 Sq.Yd", place: "Sector 65, Gurugram" },
-          { photo: "bedroom", price: "₹ 1.95 Cr", title: "3 BHK Ready Floor", place: "Sector 50, Noida" },
+          { photo: "plot", price: "₹ 4.90 Cr", title: "Corner Plot", place: "C-Scheme, Jaipur" },
+          { photo: "bedroom", price: "₹ 1.95 Cr", title: "3 BHK Ready Floor", place: "Mansarovar, Jaipur" },
         ].map((l) => (
           <div key={l.title} className="flex gap-3 rounded-2xl border border-slate-200/80 bg-white p-2">
             <div className="relative h-[48px] w-[62px] shrink-0 overflow-hidden rounded-xl">
               <Image src={`/images/v2/listing-${l.photo}.webp`} alt="" fill sizes="160px" className="object-cover" />
             </div>
-            <div className="min-w-0 py-0.5">
+            <div className="min-w-0 flex-1 py-0.5">
               <p className="font-display text-[12.5px] leading-tight text-[#0B1420]">{l.price}</p>
               <p className="mt-0.5 text-[10.5px] font-medium text-[#0B1420]">{l.title}</p>
-              <p className="text-[9.5px] text-slate-500">{l.place}</p>
+              <p className="truncate text-[9.5px] text-slate-500">{l.place}</p>
             </div>
+            <Bookmark className="mr-1 mt-1 h-3.5 w-3.5 shrink-0 text-slate-400" />
           </div>
         ))}
       </div>
-      <MobileBottomNav active="Market" />
+      <MobileBottomNav />
     </>
   );
 }
@@ -509,7 +495,7 @@ export function RealCreationStartScreen() {
 
   return (
     <>
-      <div className="space-y-3 px-3.5 pb-2 pt-1">
+      <div className="min-h-0 overflow-hidden space-y-3 px-3.5 pb-2 pt-1">
         <div className="flex items-center gap-2">
           <ArrowLeft className="h-3.5 w-3.5 text-[#0B1420]" />
           <span className="font-display text-[14px] font-normal text-[#0B1420]">
@@ -575,7 +561,7 @@ export function RealCreationStartScreen() {
           </ul>
         </div>
       </div>
-      <MobileBottomNav active="Enquiries" />
+      <MobileBottomNav active="Menu" />
     </>
   );
 }
@@ -586,7 +572,7 @@ export function RealCreationStartScreen() {
 export function RealProposalShieldScreen() {
   return (
     <>
-      <div className="space-y-3.5 px-4 pb-3 pt-2 text-white">
+      <div className="min-h-0 overflow-hidden space-y-3.5 px-4 pb-3 pt-2 text-white">
         <div className="flex items-center justify-between">
           <span className="font-display text-[13.5px] font-normal">
             Requirement #BW-2491
@@ -652,7 +638,7 @@ export function RealProposalShieldScreen() {
           </p>
         </div>
       </div>
-      <MobileBottomNav active="Enquiries" dark />
+      <MobileBottomNav active="Menu" dark />
     </>
   );
 }
