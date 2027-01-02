@@ -12,8 +12,8 @@ export default function Testimonials() {
       id="testimonials"
       className="relative overflow-hidden bg-v2-navy pb-20 pt-16 md:pb-28 md:pt-36"
     >
-      <div className="mx-auto max-w-6xl px-5 text-center md:px-8">
-        <h2 className="mx-auto max-w-3xl font-display text-3xl font-bold leading-tight tracking-tight text-white md:text-[2.75rem]">
+      <div className="mx-auto max-w-6xl px-6 text-center md:px-8">
+        <h2 className="mx-auto max-w-3xl font-display text-3xl font-normal leading-tight tracking-tight text-white md:text-5xl">
           Why Brokers Trust <span className="text-v2-gold">Brokwise</span>
         </h2>
       </div>
@@ -22,21 +22,21 @@ export default function Testimonials() {
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-v2-navy to-transparent md:w-28" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-v2-navy to-transparent md:w-28" />
 
-        <div className="v2-marquee-track flex w-max gap-5 px-5">
+        <div className="v2-marquee-track flex w-max gap-6 px-6">
           {loop.map((t, i) => (
             <figure
               key={`${t.name}-${i}`}
               className="flex w-[300px] shrink-0 flex-col rounded-2xl border border-white/10 bg-v2-navy-2 p-6 md:w-[360px]"
             >
-              <div className="mb-5 flex gap-1">
+              <div className="mb-6 flex gap-1">
                 {Array.from({ length: 5 }).map((_, s) => (
                   <Star key={s} className="h-4 w-4 fill-v2-gold text-v2-gold" />
                 ))}
               </div>
-              <blockquote className="mb-7 flex-1 text-[15px] leading-relaxed text-white/80">
+              <blockquote className="mb-8 flex-1 text-[15px] leading-relaxed text-white/80">
                 &ldquo;{t.content}&rdquo;
               </blockquote>
-              <figcaption className="flex items-center gap-3.5">
+              <figcaption className="flex items-center gap-4">
                 <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-v2-gold/25">
                   <Image
                     src={t.image}
@@ -47,7 +47,7 @@ export default function Testimonials() {
                   />
                 </span>
                 <span className="flex flex-col text-left">
-                  <span className="text-sm font-semibold text-white">{t.name}</span>
+                  <span className="text-sm font-medium text-white">{t.name}</span>
                   <span className="text-xs text-white/50">
                     {t.role}, {t.location}
                   </span>

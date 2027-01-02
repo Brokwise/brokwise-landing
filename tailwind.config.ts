@@ -19,7 +19,7 @@ const config: Config = {
           'monospace'
         ],
         serif: [
-          'var(--font-playfair)',
+          'var(--font-playfair, serif)',
           'serif'
         ],
         /* New landing (v2) display face */
@@ -77,14 +77,15 @@ const config: Config = {
         good: 'hsl(var(--good) / <alpha-value>)',
         'good-soft': 'hsl(var(--good-soft) / <alpha-value>)',
         /* New landing (v2) palette - static tokens, dark navy + gold + light paper */
-        'v2-navy': '#0B1522',
-        'v2-navy-2': '#0E1B2C',
-        'v2-navy-3': '#16273D',
+        'v2-navy': '#060B13',
+        'v2-navy-2': '#0A121D',
+        'v2-navy-3': '#121E2F',
         'v2-ink': '#0B1420',
         'v2-paper': '#E9E9EA',
         'v2-paper-2': '#F5F5F6',
         'v2-gold': '#E8B662',
         'v2-gold-2': '#D9A24B',
+        'v2-green': '#17805B', // success: ticks, verified badges
         'v2-mist': '#D7E3F4',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

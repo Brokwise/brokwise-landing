@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -32,8 +31,8 @@ import ServiceAreaMap from "@/components/directory/ServiceAreaMap";
 import HeroActions from "@/components/directory/HeroActions";
 import EnquiryPanel from "@/components/directory/EnquiryPanel";
 import BrokerRailCard, { type RailItem } from "@/components/directory/BrokerRailCard";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+import Aurora from "@/components/v2/Aurora";
+import { buildSocialMetadata, jsonLdHtml, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -55,11 +54,19 @@ export async function generateMetadata({
     `${p.displayName} works across ${areas || p.city || "multiple areas"} in ${p.specializations
       .map((s) => SPEC_LABEL[s])
       .join("/")} across ${p.propertyCategories.map((c) => CATEGORY_LABEL[c]).join(", ")}.`;
+  const canonical = `${SITE_URL}/directory/${p.slug}`;
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/directory/${p.slug}` },
-    openGraph: { title, description, type: "profile" },
+    alternates: { canonical },
+    ...buildSocialMetadata({
+      title: `${title} | Brokwise`,
+      description,
+      url: canonical,
+      type: "profile",
+      image: p.avatarImage,
+      imageAlt: p.displayName,
+    }),
   };
 }
 
@@ -95,8 +102,8 @@ export default async function ProfilePage({
   // strongest facts the profile actually carries.
   const heroStats: { label: string; value: string; live?: boolean }[] = [
     p.yearsOfExperience
-      ? { label: "Experience", value: `${p.yearsOfExperience} Years` }
-      : { label: "Service Areas", value: String(p.areas.length) },
+      ? { label: "Experience", value: `${p.yearsOfExperience} years` }
+      : { label: "Service areas", value: String(p.areas.length) },
     {
       label: "Specialization",
       value: p.specializations.map((s) => SPEC_LABEL[s]).join(" · ") ||
@@ -104,13 +111,13 @@ export default async function ProfilePage({
     },
     p.reraNumber
       ? { label: "RERA ID", value: p.reraNumber }
-      : { label: "Active Listings", value: String(totalActive) },
+      : { label: "Active listings", value: String(totalActive) },
     { label: "Availability", value: "Active", live: true },
   ];
 
   const aboutStats = [
-    { icon: Boxes, value: totalActive, label: "Active Listings", show: true },
-    { icon: MapPin, value: p.areas.length, label: "Service Areas", show: p.areas.length > 0 },
+    { icon: Boxes, value: totalActive, label: "Active listings", show: true },
+    { icon: MapPin, value: p.areas.length, label: "Service areas", show: p.areas.length > 0 },
     { icon: Layers, value: p.propertyCategories.length, label: "Categories", show: p.propertyCategories.length > 0 },
     { icon: Languages, value: p.languages.length, label: "Languages", show: p.languages.length > 0 },
     {
@@ -124,108 +131,120 @@ export default async function ProfilePage({
 
   const rail = await buildRail(p, isCompany);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "RealEstateAgent",
-    name: p.displayName,
-    areaServed: p.areas.map((a) => a.label),
-    address: p.city ? { "@type": "PostalAddress", addressLocality: p.city } : undefined,
-    knowsAbout: p.propertyCategories.map((c) => CATEGORY_LABEL[c]),
-  };
+  const profileUrl = `${SITE_URL}/directory/${p.slug}`;
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "RealEstateAgent",
+      name: p.displayName,
+      url: profileUrl,
+      image: p.avatarImage || undefined,
+      description: p.about || undefined,
+      identifier: p.reraNumber || undefined,
+      areaServed: p.areas.length > 0 ? p.areas.map((a) => a.label) : undefined,
+      address: p.city
+        ? {
+            "@type": "PostalAddress",
+            addressLocality: p.city,
+            addressCountry: "IN",
+          }
+        : undefined,
+      knowsAbout:
+        p.propertyCategories.length > 0
+          ? p.propertyCategories.map((c) => CATEGORY_LABEL[c])
+          : undefined,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Directory", item: `${SITE_URL}/directory` },
+        { "@type": "ListItem", position: 3, name: displayCase(p.displayName), item: profileUrl },
+      ],
+    },
+  ];
 
   return (
     <div className="landing-v2 bg-v2-navy font-sans">
       <main className="directory-scope">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
 
         {/* ── Hero band ─────────────────────────────────────────────── */}
-        <section className="bg-v2-navy px-5 pt-24 pb-6 md:px-8 md:pt-28">
+        <section className="bg-v2-navy px-6 pb-10 pt-28 md:px-8 md:pb-16 md:pt-32">
           <div className="mx-auto max-w-[1160px]">
             <Link
               href="/directory"
-              className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-white/60 transition-colors hover:text-v2-gold"
+              className="inline-flex items-center gap-1.5 text-sm text-white/60 transition-colors hover:text-white"
             >
-              <ArrowLeft className="h-4 w-4" /> Back
+              <ArrowLeft className="h-4 w-4" /> All brokers
             </Link>
 
-            <div className="relative mt-4 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-v2-navy-3 to-v2-navy-2">
-              <div className="absolute inset-0">
-                <Image
-                  src="/hero-new.png"
-                  alt=""
-                  fill
-                  priority
-                  quality={80}
-                  className="object-cover object-[78%_45%] opacity-40"
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-v2-navy-3 via-v2-navy-3/90 to-v2-navy-3/30" />
-              </div>
+            <div className="relative mt-6 overflow-hidden rounded-[28px] border border-white/10 bg-v2-navy-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+              <Aurora variant="beam" />
 
-              <div className="relative grid gap-8 p-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-10 md:p-9">
+              <div className="relative grid gap-8 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-10 md:p-10">
                 <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
                   {p.avatarImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={p.avatarImage}
                       alt={p.displayName}
-                      className="h-28 w-28 flex-none rounded-full object-cover ring-4 ring-white/15"
+                      className="h-24 w-24 flex-none rounded-3xl border border-white/15 object-cover md:h-28 md:w-28"
                     />
                   ) : (
-                    <div className="grid h-28 w-28 flex-none place-items-center rounded-full bg-white/10 text-3xl font-bold text-white ring-4 ring-white/15">
+                    <div className="grid h-24 w-24 flex-none place-items-center rounded-3xl border border-white/15 bg-white/[0.06] font-display text-3xl text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] md:h-28 md:w-28">
                       {profileInitials(p.displayName)}
                     </div>
                   )}
 
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="mono-label inline-flex items-center rounded-full border border-v2-gold/60 px-3 py-1 text-[10.5px] font-semibold text-v2-gold">
+                      <span className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-white/90">
                         {PROFILE_TYPE_LABEL[p.profileType]}
                       </span>
                       {p.reraVerified && (
-                        <span className="mono-label inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[10.5px] font-semibold text-emerald-300">
-                          <ShieldCheck className="h-3.5 w-3.5" /> RERA Verified
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs text-emerald-300">
+                          <ShieldCheck className="h-3.5 w-3.5" /> RERA verified
                         </span>
                       )}
                     </div>
 
-                    <h1 className="mt-3 font-display text-[clamp(28px,4vw,42px)] font-bold leading-tight tracking-tight text-white">
+                    <h1 className="mt-4 font-display text-3xl font-normal leading-[1.1] tracking-tight text-white md:text-5xl">
                       {displayCase(p.displayName)}
                     </h1>
 
-                    <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[13.5px] text-white/65">
+                    <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/60">
                       {p.city && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-white/80">
+                        <span className="inline-flex items-center gap-1 text-white/90">
                           <MapPin className="h-4 w-4 text-v2-gold" /> {p.city}
                         </span>
                       )}
                       {p.city && p.propertyCategories.length > 0 && <span className="text-white/30">•</span>}
                       {p.propertyCategories.length > 0 && (
                         <span>
-                          Specializing in{" "}
-                          {p.propertyCategories.slice(0, 2).map((c) => CATEGORY_LABEL[c]).join(" & ")}{" "}
-                          Properties
+                          {p.propertyCategories.slice(0, 2).map((c) => CATEGORY_LABEL[c]).join(" and ")}{" "}
+                          properties
                         </span>
                       )}
                     </p>
 
-                    <div className="mt-6 grid max-w-xl grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+                    <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 border-t border-white/10 pt-6">
                       {heroStats.map((s) => (
                         <div key={s.label}>
-                          <div className="mono-label text-[10px] font-semibold text-white/40">
-                            {s.label}
-                          </div>
-                          <div className="mt-1 flex items-center gap-1.5 text-[14px] font-semibold text-white">
+                          <dt className="text-xs text-white/50">{s.label}</dt>
+                          <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-white">
                             {s.live && (
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(52,211,153,0.25)]" />
                             )}
-                            <span className="truncate">{s.value}</span>
-                          </div>
+                            <span>{s.value}</span>
+                          </dd>
                         </div>
                       ))}
-                    </div>
+                    </dl>
                   </div>
                 </div>
 
@@ -236,38 +255,36 @@ export default async function ProfilePage({
         </section>
 
         {/* ── About band (light) ───────────────────────────────────── */}
-        <section className="bg-v2-paper px-5 py-14 md:px-8 md:py-16">
-          <div className="mx-auto grid max-w-[1160px] items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
-            <div className="flex h-full flex-col rounded-2xl border border-black/[0.06] bg-white p-7 shadow-[0_18px_50px_-32px_rgba(11,21,34,0.4)] md:p-9">
-              <h2 className="font-display text-[26px] font-bold tracking-tight text-v2-ink md:text-[30px]">
+        <section className="relative overflow-hidden bg-v2-paper px-6 py-16 md:px-8 md:py-24">
+          <Aurora variant="light" />
+          <div className="relative mx-auto grid max-w-[1160px] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="v2-bento p-6 md:p-8">
+              <h2 className="font-display text-2xl font-normal tracking-tight text-v2-ink md:text-[2rem]">
                 About {firstName}
               </h2>
               {p.about && (
-                <p className="mt-4 max-w-[64ch] text-[15px] leading-relaxed text-v2-ink/70">
+                <p className="mt-4 max-w-[64ch] text-base leading-relaxed text-v2-ink/70">
                   {p.about}
                 </p>
               )}
 
-              <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {/* Wraps and stretches, so any number of facts fills its rows */}
+              <dl className="v2-stage mt-8 flex flex-wrap gap-2 p-2">
                 {aboutStats.map((s) => (
-                  <div
-                    key={s.label}
-                    className="rounded-xl border border-black/[0.06] bg-[#F5F5F6] px-3 py-4 text-center"
-                  >
+                  <div key={s.label} className="v2-tile flex min-w-[7.5rem] flex-1 flex-col px-3 py-4 text-center">
                     <s.icon
-                      className={`mx-auto h-5 w-5 ${s.good ? "text-emerald-600" : "text-v2-ink/50"}`}
+                      className={`mx-auto h-5 w-5 ${s.good ? "text-emerald-600" : "text-v2-ink/40"}`}
+                      strokeWidth={1.75}
                     />
-                    <div
-                      className={`mt-2 text-[18px] font-bold tabular-nums ${s.good ? "text-emerald-600" : "text-v2-ink"}`}
+                    <dd
+                      className={`mt-2 font-display text-xl tabular-nums ${s.good ? "text-emerald-600" : "text-v2-ink"}`}
                     >
                       {s.value}
-                    </div>
-                    <div className="mono-label mt-0.5 text-[9.5px] text-v2-ink/50">
-                      {s.label}
-                    </div>
+                    </dd>
+                    <dt className="text-xs text-v2-ink/55">{s.label}</dt>
                   </div>
                 ))}
-              </div>
+              </dl>
             </div>
 
             <EnquiryPanel profile={p} />
@@ -275,19 +292,19 @@ export default async function ProfilePage({
         </section>
 
         {/* ── Where they operate (dark) ────────────────────────────── */}
-        <section className="bg-v2-navy px-5 py-14 md:px-8 md:py-16">
-          <div className="mx-auto grid max-w-[1160px] items-start gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)_minmax(0,280px)]">
+        <section className="bg-v2-navy px-6 py-16 md:px-8 md:py-24">
+          <div className="mx-auto grid max-w-[1160px] items-start gap-8 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)_minmax(0,280px)]">
             {/* Areas */}
             <div>
-              <div className="mono-label text-[11px] font-semibold text-v2-gold">
-                Where they operate
-              </div>
+              <h2 className="font-display text-2xl font-normal tracking-tight text-white">
+                Where they work
+              </h2>
               {p.areas.length === 0 ? (
-                <p className="mt-3 text-[13.5px] text-white/55">
+                <p className="mt-4 text-sm text-white/60">
                   No mapped service areas yet - send an enquiry and they&apos;ll get in touch.
                 </p>
               ) : (
-                <div className="mt-4 flex flex-col gap-3.5">
+                <div className="mt-6 flex flex-col gap-4">
                   {p.areas.map((a) => (
                     <OperateAreaCard
                       key={a.label}
@@ -300,16 +317,11 @@ export default async function ProfilePage({
             </div>
 
             {/* Map */}
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-v2-navy-2">
+            <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-v2-navy-2">
               <ServiceAreaMap areas={p.areas} />
-              <div className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/45 px-2.5 py-1 backdrop-blur-sm">
-                <span className="mono-label text-[9.5px] font-semibold text-white/70">
-                  Service coverage map
-                </span>
-              </div>
               {p.city && (
-                <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 backdrop-blur-sm">
-                  <span className="mono-label text-[10px] font-semibold text-white">
+                <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-v2-navy/80 px-3 py-1">
+                  <span className="text-xs text-white">
                     {p.city}
                   </span>
                 </div>
@@ -318,19 +330,19 @@ export default async function ProfilePage({
 
             {/* Expertise */}
             <div>
-              <div className="mono-label text-[11px] font-semibold text-v2-gold">
+              <h2 className="font-display text-2xl font-normal tracking-tight text-white">
                 Expertise
-              </div>
-              <div className="mt-4 flex flex-col gap-2.5">
+              </h2>
+              <div className="mt-6 flex flex-col gap-2">
                 {p.propertyCategories.map((c) => {
                   const Icon = CATEGORY_ICON[c];
                   return (
                     <div
                       key={c}
-                      className="flex items-center gap-3 rounded-xl border border-white/10 bg-v2-navy-3 px-3.5 py-3"
+                      className="flex items-center gap-3 rounded-2xl border border-white/10 bg-v2-navy-2 px-4 py-3"
                     >
                       <Icon className="h-4 w-4 flex-none text-v2-gold" />
-                      <span className="text-[13.5px] font-medium text-white">
+                      <span className="text-[15px] text-white">
                         {CATEGORY_LABEL[c]}
                       </span>
                     </div>
@@ -338,11 +350,11 @@ export default async function ProfilePage({
                 })}
               </div>
               {p.specializations.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-1.5">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {p.specializations.map((s) => (
                     <span
                       key={s}
-                      className="mono-label rounded-full border border-white/15 px-2.5 py-1 text-[10.5px] font-medium text-white/70"
+                      className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70"
                     >
                       {SPEC_LABEL[s]}
                     </span>
@@ -357,14 +369,14 @@ export default async function ProfilePage({
 
         {/* ── Recommended / our brokers (light) ────────────────────── */}
         {rail.items.length > 0 && (
-          <section className="bg-v2-paper px-5 py-14 md:px-8 md:py-16">
+          <section className="bg-v2-paper px-6 py-16 md:px-8 md:py-24">
             <div className="mx-auto max-w-[1160px]">
-              <h2 className="font-display text-[26px] font-bold tracking-tight text-v2-ink md:text-[30px]">
+              <h2 className="font-display text-3xl font-normal tracking-tight text-v2-ink md:text-5xl">
                 {rail.title}
               </h2>
-              <div className="mt-7 flex snap-x gap-5 overflow-x-auto pb-4 [scrollbar-width:thin]">
+              <div className="-mx-6 mt-10 flex snap-x scroll-px-6 gap-6 overflow-x-auto px-6 pb-8 [scrollbar-width:thin] md:-mx-8 md:scroll-px-8 md:px-8">
                 {rail.items.map((item, i) => (
-                  <div key={i} className="snap-start">
+                  <div key={i} className="flex snap-start">
                     <BrokerRailCard item={item} />
                   </div>
                 ))}
@@ -388,27 +400,25 @@ function OperateAreaCard({ area, major }: { area: AreaSummary; major: boolean })
   const count = area.summary?.totalCount || 0;
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-v2-navy-3 p-4">
+    <div className="rounded-3xl border border-white/10 bg-v2-navy-2 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="font-display text-[17px] font-bold text-white">{area.label}</div>
-          <div className="mono-label mt-0.5 text-[9.5px] font-semibold text-v2-gold">
-            {major ? "Major hub" : "Secondary hub"}
-          </div>
+          <h3 className="font-display text-lg font-normal text-white">{area.label}</h3>
+          <p className="mt-0.5 text-xs text-v2-gold">{major ? "Main area" : "Also covers"}</p>
         </div>
-        <span className="mono-label flex-none rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-medium text-white/80">
-          {count} Active {count === 1 ? "Listing" : "Listings"}
+        <span className="flex-none rounded-full bg-white/10 px-3 py-1 text-xs text-white/80">
+          {count} active {count === 1 ? "listing" : "listings"}
         </span>
       </div>
 
-      <dl className="mt-4 space-y-2 border-t border-white/10 pt-3 text-[12.5px]">
+      <dl className="mt-4 space-y-2 border-t border-white/10 pt-4 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <dt className="text-white/45">Configuration</dt>
-          <dd className="font-semibold tabular-nums text-white">{bhkBand(bhk) || "-"}</dd>
+          <dt className="text-white/50">Configuration</dt>
+          <dd className="tabular-nums text-white">{bhkBand(bhk) || "-"}</dd>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <dt className="text-white/45">Price Range</dt>
-          <dd className="font-semibold tabular-nums text-white">{priceBand(price) || "-"}</dd>
+          <dt className="text-white/50">Price range</dt>
+          <dd className="tabular-nums text-white">{priceBand(price) || "-"}</dd>
         </div>
       </dl>
     </div>
@@ -449,7 +459,7 @@ async function buildRail(
   const list = await fetchProfiles({});
   const others = list.profiles.filter((o) => o.slug !== p.slug).slice(0, 8);
   return {
-    title: "More recommended brokers",
+    title: "More brokers on Brokwise",
     items: others.map((o) => ({
       name: displayCase(o.displayName),
       href: `/directory/${o.slug}`,

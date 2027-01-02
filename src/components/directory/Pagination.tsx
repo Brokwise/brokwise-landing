@@ -54,7 +54,7 @@ export default function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className="mt-10 flex items-center justify-center gap-1.5"
+      className="mt-12 flex items-center justify-center gap-2"
     >
       <PageLink
         href={pageHref(searchParams, page - 1, basePath, anchor)}
@@ -104,7 +104,7 @@ function PageLink({
   children: React.ReactNode;
 } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
   const base =
-    "grid h-9 min-w-9 place-items-center rounded-full px-2 text-[13.5px] font-semibold transition";
+    "grid h-10 min-w-10 place-items-center rounded-xl px-2 text-sm tabular-nums transition";
 
   if (disabled) {
     return (
@@ -119,8 +119,8 @@ function PageLink({
       href={href}
       className={`${base} ${
         active
-          ? "bg-brand text-on-brand"
-          : "text-dmuted hover:bg-surface-2 hover:text-ink"
+          ? "v2-gold-chip font-medium"
+          : "text-dmuted hover:bg-surface hover:text-ink"
       }`}
       {...rest}
     >

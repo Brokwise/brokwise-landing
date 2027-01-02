@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
+import { useTierConfig } from "@/hooks/useTierConfig";
 import { REGISTER_URL } from "./content";
 
 /** localStorage key - once set, the popup never shows again for this visitor. */
@@ -36,7 +37,11 @@ function markSeen(): void {
  * dimmed, click-to-close overlay; also closes on the X button and Esc.
  */
 export default function EarlyBirdPopup() {
-  const [open, setOpen] = useState(false);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  const { data, loading } = useTierConfig();
+  // Respect the admin "Show early bird" switch (publicPromoBanner.enabled).
+  const open =
+    scrolledPast && !loading && data?.data?.publicPromoBanner?.enabled !== false;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // Watch the hero-copy marker; open once it has scrolled above the viewport.
@@ -51,7 +56,7 @@ export default function EarlyBirdPopup() {
         // Fire only when the marker has left the viewport upward (scrolled past),
         // not when it is still below the fold on initial load.
         if (!entry.isIntersecting && entry.boundingClientRect.top < 0) {
-          setOpen(true);
+          setScrolledPast(true);
           observer.disconnect();
         }
       },
@@ -64,7 +69,7 @@ export default function EarlyBirdPopup() {
 
   const dismiss = useCallback(() => {
     markSeen();
-    setOpen(false);
+    setScrolledPast(false);
   }, []);
 
   // Fire the view event once, lock body scroll, wire Esc, and focus the dialog.
@@ -102,14 +107,14 @@ export default function EarlyBirdPopup() {
       { placement: "v2_scroll_popup" },
     );
     markSeen();
-    setOpen(false);
+    setScrolledPast(false);
   }, []);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-5 duration-200 animate-in fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-6 duration-200 animate-in fade-in"
       onClick={dismiss}
     >
       {/* Dimmed overlay */}
@@ -142,14 +147,14 @@ export default function EarlyBirdPopup() {
 
         <div className="relative">
           {/* Pulse-dot accent (matches the hero promo pill motif) */}
-          <span className="mx-auto mb-5 flex h-3 w-3">
+          <span className="mx-auto mb-6 flex h-3 w-3">
             <span className="absolute inline-flex h-3 w-3 animate-ping rounded-full bg-v2-gold opacity-60" />
             <span className="relative inline-flex h-3 w-3 rounded-full bg-v2-gold" />
           </span>
 
           <h2
             id="earlybird-title"
-            className="font-display text-3xl font-bold leading-tight text-v2-gold"
+            className="font-display text-3xl font-normal leading-tight text-v2-gold"
           >
             Early Bird is Live
           </h2>
@@ -161,7 +166,7 @@ export default function EarlyBirdPopup() {
           <Link
             href={REGISTER_URL}
             onClick={handleClaim}
-            className="mt-7 inline-flex w-full items-center justify-center rounded-full bg-v2-gold px-7 py-3.5 text-base font-semibold text-v2-ink transition-all hover:bg-v2-gold-2 hover:scale-[1.02] active:scale-95"
+            className="v2-btn v2-btn-gold mt-8 inline-flex w-full items-center justify-center px-8 py-3 text-base font-medium"
           >
             Claim Offer
           </Link>

@@ -34,7 +34,6 @@ export function middleware(request: NextRequest) {
     "https://www.googletagmanager.com",
     "https://connect.facebook.net",
     "https://www.facebook.com",
-    "https://www.aura.build",
     "https://www.google-analytics.com",
     "https://analytics.google.com",
     "https://region1.google-analytics.com",
@@ -104,8 +103,8 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Run on every HTML page request. Skip static asset paths so we don't
-    // waste time generating a nonce for images, fonts, and JS chunks.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|ttf|woff|woff2)).*)",
+    // Run on every HTML page request. Skip static asset paths and crawler
+    // metadata routes so we don't waste time generating a nonce for them.
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|ttf|woff|woff2)).*)",
   ],
 };

@@ -1,5 +1,5 @@
-import SmoothScrolling from "@/components/smooth-scrolling";
-import { Public_Sans, Playfair_Display, Sora } from "next/font/google";
+import type { Metadata } from "next";
+import { Public_Sans, Sora } from "next/font/google";
 import "./globals.css";
 import SiteNav from "@/components/site-nav";
 import Script from "next/script";
@@ -9,16 +9,18 @@ import FacebookPixel from "@/components/facebook-pixel";
 import { PostHogProvider } from "@/components/posthog-provider";
 import { headers } from "next/headers";
 
+import {
+  buildSocialMetadata,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
+
 const publicSans = Public_Sans({
   subsets: ["latin"],
   variable: "--font-public-sans",
   weight: ["300", "400", "500"],
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  weight: ["400", "500", "600", "700"],
 });
 
 // Display face for the new landing page (v2). Chunky geometric grotesque.
@@ -28,9 +30,44 @@ const sora = Sora({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-export const metadata = {
-  title: "Brokwise",
-  description: "Connect. Transact. Grow.",
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    template: "%s | Brokwise",
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "Brokwise",
+    "real estate broker network India",
+    "verified real estate brokers",
+    "RERA verified brokers",
+    "Aadhaar verified property brokers",
+    "broker-to-broker property marketplace",
+    "co-broking platform India",
+    "real estate requirements India",
+    "property listings for brokers",
+  ],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  ...buildSocialMetadata({
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+  }),
 };
 
 // Read from env so the ID can be rotated without a code change.
@@ -50,7 +87,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${publicSans.variable} ${playfairDisplay.variable} ${sora.variable} antialiased bg-background text-foreground overflow-x-hidden selection:bg-primary/10 font-sans`}
+        className={`${publicSans.variable} ${sora.variable} antialiased bg-background text-foreground overflow-x-hidden selection:bg-primary/10 font-sans`}
       >
         {/* GTM spec requires the noscript fallback as the very first child of <body> */}
         <noscript>
@@ -81,16 +118,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <FacebookPixel nonce={nonce} />
 
         <PostHogProvider>
-          <SmoothScrolling>
-            {/* External src scripts are covered by the domain allowlist in CSP — no nonce needed */}
-            <Script
-              src="https://www.aura.build/FxFilter.js"
-              strategy="afterInteractive"
-            />
-            <SiteNav />
-            {children}
-            <LayoutFooter />
-          </SmoothScrolling>
+          <SiteNav />
+          {children}
+          <LayoutFooter />
         </PostHogProvider>
       </body>
     </html>

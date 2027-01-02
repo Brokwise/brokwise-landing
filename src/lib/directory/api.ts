@@ -77,6 +77,26 @@ export async function fetchProfile(slug: string): Promise<ProfileDetail | null> 
   }
 }
 
+/**
+ * Lightweight slug list for sitemap.xml (mirrors /public/properties/sitemap).
+ * Uses revalidate: 3600 so it never lowers sitemap.ts's hourly ISR window, and
+ * fails soft to [] if the endpoint is unavailable.
+ */
+export async function fetchDirectorySitemap(): Promise<
+  { slug: string; updatedAt?: string }[]
+> {
+  try {
+    const res = await fetch(`${API_BASE}/directory/profiles/sitemap`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return [];
+    const data = await unwrap<{ slug: string; updatedAt?: string }[]>(res);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Client-side: submit a public enquiry. */
 export async function submitEnquiry(body: {
   slug: string;
