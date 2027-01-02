@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarDays, UserPlus, ShieldCheck, Star, StarHalf } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
+import { openCalOnEarlyClick, preloadCal } from "@/lib/cal";
 import { CAL, HERO_BULLETS, REGISTER_URL, STATS } from "./content";
 import {
   IPhoneFrame,
@@ -21,33 +22,25 @@ const DEFAULT_PROMO = {
 
 export default function Hero() {
   const [promo, setPromo] = useState(DEFAULT_PROMO);
-  const calLoadedRef = useRef(false);
-
-  const ensureCalLoaded = useCallback(() => {
-    if (calLoadedRef.current) return;
-    calLoadedRef.current = true;
-    import("@calcom/embed-react")
-      .then(({ getCalApi }) => getCalApi({ namespace: CAL.namespace }))
-      .then((cal) => cal("ui", { hideEventTypeDetails: false, layout: "month_view" }))
-      .catch(() => {
-        calLoadedRef.current = false;
-      });
-  }, []);
 
   // Defer Cal.com embed initialization until browser idle so it doesn't compete
-  // with LCP or initial hydration; also warm up on demo button hover/focus.
+  // with LCP or initial hydration; early taps still open immediately via openCalOnEarlyClick.
   useEffect(() => {
     const win = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
     if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(() => ensureCalLoaded(), { timeout: 3000 });
+      const id = win.requestIdleCallback(() => {
+        preloadCal().catch(() => {});
+      }, { timeout: 3000 });
       return () => win.cancelIdleCallback?.(id);
     }
-    const timer = window.setTimeout(ensureCalLoaded, 2500);
+    const timer = window.setTimeout(() => {
+      preloadCal().catch(() => {});
+    }, 2500);
     return () => window.clearTimeout(timer);
-  }, [ensureCalLoaded]);
+  }, []);
 
   useEffect(() => {
     const base = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -108,10 +101,14 @@ export default function Hero() {
               data-cal-namespace={CAL.namespace}
               data-cal-link={CAL.link}
               data-cal-config={CAL.config}
-              onMouseEnter={ensureCalLoaded}
-              onFocus={ensureCalLoaded}
+              onMouseEnter={() => {
+                preloadCal().catch(() => {});
+              }}
+              onFocus={() => {
+                preloadCal().catch(() => {});
+              }}
               onClick={() => {
-                ensureCalLoaded();
+                openCalOnEarlyClick();
                 metaPixel.trackWithBrokwiseCustom(
                   "Schedule",
                   { content_name: "V2 Hero Book a Demo" },

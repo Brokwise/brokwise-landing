@@ -1,62 +1,51 @@
 import type { MetadataRoute } from "next";
 import { fetchDirectoryLaunch, fetchMarketplaceLaunch } from "@/lib/directory/launch";
-import { fetchProfiles } from "@/lib/directory/api";
+import { fetchDirectorySitemap } from "@/lib/directory/api";
 import { fetchListingSitemap } from "@/lib/properties/api";
+import { SITE_URL } from "@/lib/seo";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
 const STATIC_LAST_MODIFIED = new Date("2027-01-01T00:00:00.000Z");
-const MAX_DIRECTORY_PAGES = 50;
 
 export const revalidate = 3600;
 
+function safeDate(value?: string): Date | undefined {
+  if (!value) return undefined;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
 /** Public broker directory & profile pages, once the directory is live. */
 async function directoryEntries(): Promise<MetadataRoute.Sitemap> {
-  const launch = await fetchDirectoryLaunch();
+  const launch = await fetchDirectoryLaunch(3600);
   if (!launch.live) return [];
 
-  const entries: MetadataRoute.Sitemap = [
+  const profiles = await fetchDirectorySitemap();
+  return [
     { url: `${SITE_URL}/directory`, changeFrequency: "daily", priority: 0.9 },
+    ...profiles
+      .filter((p) => Boolean(p.slug))
+      .map((p) => ({
+        url: `${SITE_URL}/directory/${encodeURIComponent(p.slug)}`,
+        lastModified: safeDate(p.updatedAt),
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
   ];
-
-  const first = await fetchProfiles({ page: "1" });
-  const pages = Math.min(first.totalPages || 1, MAX_DIRECTORY_PAGES);
-  const allProfiles = [...first.profiles];
-
-  if (pages > 1) {
-    const rest = await Promise.all(
-      Array.from({ length: pages - 1 }, (_, i) => fetchProfiles({ page: String(i + 2) }))
-    );
-    for (const r of rest) allProfiles.push(...r.profiles);
-  }
-
-  for (const p of allProfiles) {
-    if (!p.slug) continue;
-    entries.push({
-      url: `${SITE_URL}/directory/${encodeURIComponent(p.slug)}`,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    });
-  }
-
-  return entries;
 }
 
 /** Public listings, only once the marketplace is live. */
 async function listingEntries(): Promise<MetadataRoute.Sitemap> {
-  const launch = await fetchMarketplaceLaunch();
+  const launch = await fetchMarketplaceLaunch(3600);
   if (!launch.live) return [];
   const listings = await fetchListingSitemap();
   return [
     { url: `${SITE_URL}/properties`, changeFrequency: "daily", priority: 0.9 },
-    ...listings.map((l) => {
-      const parsedDate = l.updatedAt ? new Date(l.updatedAt) : undefined;
-      return {
-        url: `${SITE_URL}/properties/${encodeURIComponent(l.propertyId)}`,
-        lastModified: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : undefined,
-        changeFrequency: "weekly" as const,
-        priority: 0.7,
-      };
-    }),
+    ...listings.map((l) => ({
+      url: `${SITE_URL}/properties/${encodeURIComponent(l.propertyId)}`,
+      lastModified: safeDate(l.updatedAt),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
   ];
 }
 

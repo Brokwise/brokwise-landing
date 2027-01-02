@@ -1,25 +1,19 @@
 import type { Metadata } from "next";
 import LegalDocumentPage from "@/components/legal-document-page";
+import { buildSocialMetadata, SITE_URL } from "@/lib/seo";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+const DESCRIPTION =
+  "Read the Terms of Use for real estate brokers, brokerage firms, and agencies using the Brokwise platform.";
 
 export const metadata: Metadata = {
   title: "Terms of Use for Brokers",
-  description:
-    "Read the Terms of Use for real estate brokers, brokerage firms, and agencies using the Brokwise platform.",
+  description: DESCRIPTION,
   alternates: { canonical: "/terms-and-conditions" },
-  openGraph: {
+  ...buildSocialMetadata({
     title: "Terms of Use for Brokers | Brokwise",
-    description:
-      "Read the Terms of Use for real estate brokers, brokerage firms, and agencies using the Brokwise platform.",
+    description: DESCRIPTION,
     url: `${SITE_URL}/terms-and-conditions`,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Terms of Use for Brokers | Brokwise",
-    description:
-      "Read the Terms of Use for real estate brokers, brokerage firms, and agencies using the Brokwise platform.",
-  },
+  }),
 };
 
 export default function TermsAndConditionsPage() {

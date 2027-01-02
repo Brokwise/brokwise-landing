@@ -32,8 +32,7 @@ import HeroActions from "@/components/directory/HeroActions";
 import EnquiryPanel from "@/components/directory/EnquiryPanel";
 import BrokerRailCard, { type RailItem } from "@/components/directory/BrokerRailCard";
 import Aurora from "@/components/v2/Aurora";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+import { buildSocialMetadata, jsonLdHtml, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -60,19 +59,14 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical },
-    openGraph: {
-      title,
+    ...buildSocialMetadata({
+      title: `${title} | Brokwise`,
       description,
       url: canonical,
       type: "profile",
-      images: p.avatarImage ? [{ url: p.avatarImage, alt: p.displayName }] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: p.avatarImage ? [p.avatarImage] : undefined,
-    },
+      image: p.avatarImage,
+      imageAlt: p.displayName,
+    }),
   };
 }
 
@@ -176,7 +170,7 @@ export default async function ProfilePage({
       <main className="directory-scope">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
 
         {/* ── Hero band ─────────────────────────────────────────────── */}

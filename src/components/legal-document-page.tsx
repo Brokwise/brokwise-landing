@@ -3,8 +3,7 @@ import path from "node:path";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+import { jsonLdHtml, SITE_URL } from "@/lib/seo";
 
 export default function LegalDocumentPage({
   title,
@@ -36,7 +35,7 @@ export default function LegalDocumentPage({
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(breadcrumbJsonLd)}
       />
       {/* Navy band so the fixed v2 navbar sits on the same dark ground as
           every other page, and the title clears it. */}

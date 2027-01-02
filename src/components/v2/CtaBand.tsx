@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bell, Check } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
+import { openCalOnEarlyClick, preloadCal } from "@/lib/cal";
 import { CAL, CTA_CHECKLIST, REGISTER_URL } from "./content";
 import gsap from "gsap";
 import { useScene, type Parts } from "./useScene";
@@ -66,14 +67,21 @@ export default function CtaBand() {
                 data-cal-namespace={CAL.namespace}
                 data-cal-link={CAL.link}
                 data-cal-config={CAL.config}
-                onClick={() =>
+                onMouseEnter={() => {
+                  preloadCal().catch(() => {});
+                }}
+                onFocus={() => {
+                  preloadCal().catch(() => {});
+                }}
+                onClick={() => {
+                  openCalOnEarlyClick();
                   metaPixel.trackWithBrokwiseCustom(
                     "Schedule",
                     { content_name: "V2 CTA Band Book a Demo" },
                     "BW_CTA_BookDemo_Click",
                     { placement: "v2_cta_band" },
-                  )
-                }
+                  );
+                }}
                 className="v2-btn v2-btn-gold inline-flex items-center justify-center px-6 py-3 text-sm font-medium"
               >
                 Request a Live Demo

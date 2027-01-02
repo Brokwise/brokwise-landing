@@ -23,10 +23,9 @@ import {
   listingTitle,
 } from "@/lib/properties/format";
 import MarketplaceComingSoon from "@/components/properties/MarketplaceComingSoon";
+import { buildSocialMetadata, jsonLdHtml, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
 
 type Params = { params: { propertyId: string } };
 
@@ -48,18 +47,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description,
     alternates: { canonical },
-    openGraph: {
+    ...buildSocialMetadata({
       title: `${title} | Brokwise`,
       description,
       url: canonical,
-      images: image ? [{ url: image, alt: title }] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${title} | Brokwise`,
-      description,
-      images: image ? [image] : undefined,
-    },
+      image,
+      imageAlt: title,
+    }),
   };
 }
 
@@ -140,7 +134,7 @@ export default async function ListingPage({ params }: Params) {
       <main className="directory-scope min-h-screen bg-paper text-ink">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
 
         <div className="mx-auto max-w-[1160px] px-6 pb-24 pt-24 md:pt-28">

@@ -10,10 +10,56 @@ import Pagination from "@/components/directory/Pagination";
 import ListingFilters from "@/components/properties/ListingFilters";
 import ListingCard from "@/components/properties/ListingCard";
 import MarketplaceComingSoon from "@/components/properties/MarketplaceComingSoon";
+import { buildSocialMetadata, jsonLdHtml, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+const KNOWN_CITIES = [
+  "Jaipur",
+  "Bengaluru",
+  "Pune",
+  "Hyderabad",
+  "Gurugram",
+  "Noida",
+  "Mumbai",
+  "Delhi",
+  "Dubai",
+];
+const KNOWN_PURPOSES = new Set(["SALE", "RENT"]);
+const KNOWN_CATEGORIES = new Set(Object.keys(CATEGORY_LABEL));
+
+function matchKnownCity(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  return KNOWN_CITIES.find((c) => c.toLowerCase() === trimmed);
+}
+
+function sanitizeIndexableQuery(q: ListingQuery): {
+  safe: Pick<ListingQuery, "city" | "listingPurpose" | "propertyCategory">;
+  hasUnknownFilter: boolean;
+} {
+  const validCity = matchKnownCity(q.city);
+  const validPurpose =
+    q.listingPurpose && KNOWN_PURPOSES.has(q.listingPurpose) ? q.listingPurpose : undefined;
+  const validCategory =
+    q.propertyCategory && KNOWN_CATEGORIES.has(q.propertyCategory)
+      ? q.propertyCategory
+      : undefined;
+
+  const hasUnknownFilter =
+    Boolean(q.city && !validCity) ||
+    Boolean(q.listingPurpose && !validPurpose) ||
+    Boolean(q.propertyCategory && !validCategory);
+
+  return {
+    safe: {
+      city: validCity,
+      listingPurpose: validPurpose,
+      propertyCategory: validCategory,
+    },
+    hasUnknownFilter,
+  };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -38,7 +84,7 @@ function heading(q: ListingQuery): string {
   return `${what}${purpose}${q.city ? ` in ${q.city}` : ""}`;
 }
 
-function buildCanonical(q: ListingQuery): string {
+function buildCanonical(q: Pick<ListingQuery, "city" | "listingPurpose" | "propertyCategory">): string {
   const qs = new URLSearchParams();
   if (q.city) qs.set("city", q.city);
   if (q.listingPurpose) qs.set("listingPurpose", q.listingPurpose);
@@ -51,18 +97,33 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   const launch = await fetchMarketplaceLaunch();
   if (!launch.live) return { title: "Properties - coming soon", robots: { index: false, follow: true } };
   const q = readQuery(searchParams);
-  const title = `${heading(q)} from verified brokers`;
-  const description = `Browse ${heading(q).toLowerCase()} listed by verified brokers on Brokwise. Your number stays private until you choose to share it.`;
-  // Page 2+ and BHK filters are thin variants of the same page.
-  const thin = Boolean(q.page && q.page !== "1") || Boolean(q.bhk);
-  const canonical = buildCanonical(q);
+  const { safe, hasUnknownFilter } = sanitizeIndexableQuery(q);
+  // Page 2+, BHK filters, and unknown filter values are thin/invalid variants.
+  const thin = Boolean(q.page && q.page !== "1") || Boolean(q.bhk) || hasUnknownFilter;
+  const hasFilters = Boolean(safe.city || safe.listingPurpose || safe.propertyCategory);
+
+  let emptyFiltered = false;
+  if (!thin && hasFilters) {
+    const res = await fetchListings(q);
+    emptyFiltered = res.total === 0;
+  }
+
+  const noindex = thin || emptyFiltered;
+  const metaQuery: ListingQuery = noindex ? {} : safe;
+  const title = `${heading(metaQuery)} from verified brokers`;
+  const description = `Browse ${heading(metaQuery).toLowerCase()} listed by verified brokers on Brokwise. Your number stays private until you choose to share it.`;
+  const canonical = noindex ? `${SITE_URL}/properties` : buildCanonical(safe);
+
   return {
     title,
     description,
     alternates: { canonical },
-    robots: thin ? { index: false, follow: true } : undefined,
-    openGraph: { title: `${title} | Brokwise`, description, url: canonical },
-    twitter: { card: "summary_large_image", title: `${title} | Brokwise`, description },
+    robots: noindex ? { index: false, follow: true } : undefined,
+    ...buildSocialMetadata({
+      title: `${title} | Brokwise`,
+      description,
+      url: canonical,
+    }),
   };
 }
 
@@ -72,13 +133,13 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
 
   const query = readQuery(searchParams);
   const { properties, total, page, totalPages } = await fetchListings(query);
-
-  const canonical = buildCanonical(query);
+  const { safe, hasUnknownFilter } = sanitizeIndexableQuery(query);
+  const canonical = hasUnknownFilter || total === 0 ? `${SITE_URL}/properties` : buildCanonical(safe);
   const jsonLd = [
     {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
-      name: heading(query),
+      name: heading(hasUnknownFilter ? {} : safe),
       url: canonical,
       mainEntity: {
         "@type": "ItemList",
@@ -106,7 +167,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
       <main className="directory-scope min-h-screen bg-paper text-ink">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
         <DirectoryHero
           eyebrow="Public listings"

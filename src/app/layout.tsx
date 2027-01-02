@@ -9,10 +9,13 @@ import FacebookPixel from "@/components/facebook-pixel";
 import { PostHogProvider } from "@/components/posthog-provider";
 import { headers } from "next/headers";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
-const DEFAULT_TITLE = "Brokwise — India's Verified Real Estate Broker Network";
-const DEFAULT_DESCRIPTION =
-  "Connect with Aadhaar & RERA-verified real estate brokers across India. Post live property requirements, access validated inventory, and close deals with 100% contact privacy.";
+import {
+  buildSocialMetadata,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 
 const publicSans = Public_Sans({
   subsets: ["latin"],
@@ -34,7 +37,7 @@ export const metadata: Metadata = {
     template: "%s | Brokwise",
   },
   description: DEFAULT_DESCRIPTION,
-  applicationName: "Brokwise",
+  applicationName: SITE_NAME,
   keywords: [
     "Brokwise",
     "real estate broker network India",
@@ -46,9 +49,9 @@ export const metadata: Metadata = {
     "real estate requirements India",
     "property listings for brokers",
   ],
-  authors: [{ name: "Brokwise", url: SITE_URL }],
-  creator: "Brokwise",
-  publisher: "Brokwise",
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   robots: {
     index: true,
     follow: true,
@@ -60,19 +63,11 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
+  ...buildSocialMetadata({
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
     url: SITE_URL,
-    siteName: "Brokwise",
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
-  },
+  }),
 };
 
 // Read from env so the ID can be rotated without a code change.

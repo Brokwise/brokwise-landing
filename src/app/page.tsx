@@ -13,8 +13,7 @@ import EarlyBirdPopup from "@/components/v2/EarlyBirdPopup";
 import { fetchDirectoryLaunch } from "@/lib/directory/launch";
 import MetaPixelPageEvents from "@/components/meta-pixel-page-events";
 import { APP_URL, FAQS, FOOTER_CONTACT } from "@/components/v2/content";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
+import { jsonLdHtml, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   alternates: {
@@ -67,12 +66,6 @@ export default async function Home() {
       url: APP_URL,
       description:
         "Verified real estate broker network for posting live requirements, accessing 30-day validated inventory, and collaborating with Aadhaar & RERA-verified brokers across India.",
-      offers: {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: "INR",
-        description: "Limited-time 3-month Early Bird subscription for eligible new brokers.",
-      },
     },
     {
       "@context": "https://schema.org",
@@ -93,7 +86,7 @@ export default async function Home() {
       <MetaPixelPageEvents />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
       <main>
         <Hero />
