@@ -85,6 +85,7 @@ const config: Config = {
         'v2-paper-2': '#F5F5F6',
         'v2-gold': '#E8B662',
         'v2-gold-2': '#D9A24B',
+        'v2-green': '#17805B', // success: ticks, verified badges
         'v2-mist': '#D7E3F4',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

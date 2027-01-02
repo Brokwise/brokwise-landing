@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Image from "next/image";
 import {
   ArrowLeft,
@@ -9,9 +10,12 @@ import {
   Building2,
   Camera,
   Check,
+  Compass,
   Home,
   KeyRound,
+  Layers,
   List,
+  LocateFixed,
   Lock,
   Map as MapIcon,
   MapPin,
@@ -77,7 +81,9 @@ const Avatar = ({ n, className }: { n: 1 | 2 | 3; className?: string }) => (
 );
 
 const Title = ({ children }: { children: React.ReactNode }) => (
-  <p className="font-display text-[1.65em] leading-tight text-v2-ink">{children}</p>
+  <p className="flex items-center gap-[0.5em] font-display text-[1.65em] leading-tight text-v2-ink">
+    <ArrowLeft className="h-[0.85em] w-[0.85em]" strokeWidth={1.8} /> {children}
+  </p>
 );
 const Label = ({ children }: { children: React.ReactNode }) => <p className="mb-[0.6em] text-[0.95em] text-slate-500">{children}</p>;
 
@@ -87,8 +93,20 @@ const goldBtn = "relative flex items-center justify-center rounded-full bg-v2-go
 const sheet = "absolute inset-x-[0.8em] bottom-[0.8em] rounded-[2em] bg-[#101C30] p-[1.6em] text-white shadow-[0_-1em_3em_-1em_rgba(11,20,32,0.5)]";
 const roundBtn = "flex h-[2.7em] w-[2.7em] items-center justify-center rounded-full bg-white/95 text-v2-ink shadow-sm";
 
+/** Beds, baths and size with their icons. */
+const Specs = ({ specs, className }: { specs: readonly Spec[]; className?: string }) => (
+  <span className={cn("flex items-center gap-[1.1em] text-slate-600", className)}>
+    {specs.map((s, i) => (
+      <span key={i} className="flex items-center gap-[0.35em] whitespace-nowrap">
+        <s.icon className="h-[1.2em] w-[1.2em] text-slate-400" /> {s.t}
+      </span>
+    ))}
+  </span>
+);
+type Spec = { icon: React.ElementType; t: string };
+
 const Verified = ({ className }: { className?: string }) => (
-  <span className={cn("inline-flex items-center gap-[0.3em] rounded-full bg-white/95 px-[0.7em] py-[0.35em] text-[0.85em] font-medium text-emerald-700", className)}>
+  <span className={cn("inline-flex items-center gap-[0.3em] rounded-full bg-white/95 px-[0.7em] py-[0.35em] text-[0.85em] font-medium text-v2-green", className)}>
     <BadgeCheck className="h-[1.2em] w-[1.2em]" /> Verified
   </span>
 );
@@ -111,7 +129,7 @@ function VerifyScreen() {
         <div className="flex items-center gap-[1em]">
           <span className="relative">
             <Avatar n={3} className="h-[4.6em] w-[4.6em]" />
-            <span data-d="badge" className="absolute -bottom-[0.2em] -right-[0.2em] flex h-[1.9em] w-[1.9em] items-center justify-center rounded-full border-[0.2em] border-white bg-emerald-500 text-white">
+            <span data-d="badge" className="absolute -bottom-[0.2em] -right-[0.2em] flex h-[1.9em] w-[1.9em] items-center justify-center rounded-full border-[0.2em] border-white bg-v2-green text-white">
               <Check className="h-[1em] w-[1em]" strokeWidth={3.5} />
             </span>
           </span>
@@ -136,7 +154,7 @@ function VerifyScreen() {
               <span className="block text-[0.95em] text-slate-500">{c.note}</span>
             </span>
             <span className="relative h-[1.9em] w-[1.9em] shrink-0 rounded-full border-[0.15em] border-slate-200">
-              <span data-d="tick" className="absolute -inset-[0.15em] flex items-center justify-center rounded-full bg-emerald-500 text-white">
+              <span data-d="tick" className="absolute -inset-[0.15em] flex items-center justify-center rounded-full bg-v2-green text-white">
                 <Check className="h-[1.1em] w-[1.1em]" strokeWidth={3} />
               </span>
             </span>
@@ -169,17 +187,70 @@ function buildVerify(q: Q) {
 /* ── 2. Search the Marketplace ───────────────────────────────── */
 
 const LISTINGS = [
-  { photo: "tower", price: "₹2.85 Cr", rate: "₹10.7K/sq.ft", name: "4 BHK Flat", place: "Vaishali Nagar, Jaipur", specs: ["4 beds", "4 baths", "2,650 sq.ft"] },
-  { photo: "parkside", price: "₹1.45 Cr", rate: "₹8.8K/sq.ft", name: "3 BHK Park Facing", place: "Malviya Nagar, Jaipur", specs: ["3 beds", "3 baths", "1,650 sq.ft"] },
-  { photo: "plot", price: "₹4.90 Cr", rate: "₹98K/sq.yd", name: "Corner Plot", place: "C-Scheme, Jaipur", specs: ["500 sq.yd", "Two roads", "East facing"] },
+  {
+    photo: "tower", price: "₹2.85 Cr", rate: "₹10.7K/sq.ft", name: "4 BHK Flat", place: "Vaishali Nagar, Jaipur", n: 2, broker: "Priya Verma",
+    specs: [{ icon: BedDouble, t: "4" }, { icon: Bath, t: "4" }, { icon: Maximize, t: "2,650 sq.ft" }],
+  },
+  {
+    photo: "parkside", price: "₹1.45 Cr", rate: "₹8.8K/sq.ft", name: "3 BHK Park Facing", place: "Malviya Nagar, Jaipur", n: 1, broker: "Sandeep Yadav",
+    specs: [{ icon: BedDouble, t: "3" }, { icon: Bath, t: "3" }, { icon: Maximize, t: "1,650 sq.ft" }],
+  },
+  {
+    photo: "plot", price: "₹4.90 Cr", rate: "₹98K/sq.yd", name: "Corner Plot", place: "C-Scheme, Jaipur", n: 3, broker: "Mehul Patel",
+    specs: [{ icon: Maximize, t: "500 sq.yd" }, { icon: Compass, t: "East facing" }],
+  },
+] as const;
+
+/** Where each pin's tip touches the map. */
+const PINS = [
+  { price: "₹2.8 Cr", at: "left-[26%] top-[32%]" },
+  { price: "₹95 L", at: "left-[66%] top-[27%]" },
+  { price: "₹4.9 Cr", at: "left-[68%] top-[50%]" },
+  { price: "₹1.1 Cr", at: "left-[24%] top-[48%]" },
+];
+const CLUSTERS = [
+  { count: 6, at: "left-[45%] top-[21%]" },
+  { count: 4, at: "left-[35%] top-[57%]" },
 ];
 
-const PINS = [
-  { price: "₹2.8 Cr", at: "left-[21%] top-[18%]" },
-  { price: "₹95 L", at: "left-[58%] top-[24%]" },
-  { price: "₹4.9 Cr", at: "left-[56%] top-[55%]" },
-  { price: "₹1.1 Cr", at: "left-[20%] top-[52%]" },
-];
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
+/** Malviya Nagar, Jaipur, with its park where the 3 BHK pin stands. Same Mapbox style as the app's own map. */
+const MAP_URL = `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/75.818,26.8511,14.2/400x560@2x?logo=false&attribution=false&access_token=${MAPBOX_TOKEN}`;
+
+/** A still Mapbox map: a live one per phone would cost a WebGL canvas. Drawn streets stand in when it cannot load. */
+function RealMap() {
+  const [failed, setFailed] = useState(!MAPBOX_TOKEN);
+  if (failed) return <StreetMap />;
+  return <Image src={MAP_URL} alt="" fill unoptimized onError={() => setFailed(true)} className="bg-[#EBE5E3] object-cover" />;
+}
+
+/** Mapbox requires its logo and credits on the map; the image leaves them out because zooming would crop them. */
+const MapCredit = ({ className }: { className?: string }) => (
+  <span className={cn("absolute inset-x-[0.8em] flex items-end justify-between", className)}>
+    <Image src="/images/v2/mapbox-logo.svg" alt="" width={88} height={23} unoptimized className="h-[1.5em] w-auto" />
+    <span className="rounded-[0.3em] bg-white/70 px-[0.4em] text-[0.68em] text-slate-700">© Mapbox © OpenStreetMap</span>
+  </span>
+);
+
+/** A price bubble whose tip sits on its point of the map, like the app's pins. */
+function Pin({ d, at, picked, children }: { d: string; at: string; picked?: boolean; children: React.ReactNode }) {
+  return (
+    <span className={cn("absolute -translate-x-1/2 -translate-y-full", picked && "z-10", at)}>
+      <span data-d={d} className="relative flex origin-bottom flex-col items-center">
+        <span
+          className={cn(
+            "whitespace-nowrap rounded-full border-[0.15em] px-[0.75em] py-[0.35em] font-medium shadow-[0_0.3em_0.9em_rgba(11,20,32,0.3)]",
+            picked ? "border-v2-gold bg-v2-ink text-[1.4em] text-white" : "border-white bg-white text-[1.2em] text-v2-ink",
+          )}
+        >
+          {children}
+        </span>
+        <span className={cn("-mt-[0.1em] border-x-[0.5em] border-t-[0.55em] border-x-transparent", picked ? "border-t-v2-gold" : "border-t-white")} />
+        {picked && <Tap of={d} />}
+      </span>
+    </span>
+  );
+}
 
 /** A made-up neighbourhood in the colours of a street map. */
 function StreetMap() {
@@ -241,6 +312,11 @@ function MarketplaceScreen() {
                 <span className={cn(roundBtn, "absolute right-[0.8em] top-[0.8em]")}>
                   <Bookmark className="h-[1.2em] w-[1.2em]" />
                 </span>
+                <span className="absolute inset-x-0 bottom-[0.8em] flex justify-center gap-[0.35em]">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span key={i} className={cn("h-[0.45em] w-[0.45em] rounded-full", i ? "bg-white/55" : "bg-white")} />
+                  ))}
+                </span>
               </div>
               <div className="p-[1.1em]">
                 <div className="flex items-baseline justify-between">
@@ -249,7 +325,11 @@ function MarketplaceScreen() {
                 </div>
                 <p className="mt-[0.5em] text-[1.1em] font-medium text-v2-ink">{l.name}</p>
                 <p className="text-[0.98em] text-slate-500">{l.place}</p>
-                <p className="mt-[0.7em] border-t border-slate-100 pt-[0.7em] text-[0.95em] text-slate-600">{l.specs.join(" · ")}</p>
+                <Specs specs={l.specs} className="mt-[0.6em] text-[0.95em]" />
+                <p className="mt-[0.8em] flex items-center gap-[0.5em] border-t border-slate-100 pt-[0.8em] text-[0.95em] text-slate-600">
+                  <Avatar n={l.n} className="h-[1.9em] w-[1.9em]" /> {l.broker}
+                  <BadgeCheck className="h-[1.1em] w-[1.1em] text-v2-green" />
+                </p>
               </div>
             </div>
           ))}
@@ -257,36 +337,49 @@ function MarketplaceScreen() {
 
         <div data-d="map" className="absolute inset-0 overflow-hidden">
           <div data-d="zoom" className="absolute inset-0 origin-[46%_40%]">
-            <StreetMap />
-            {PINS.map((p) => (
-              <span
-                key={p.price}
-                data-d="pin"
-                className={cn("absolute rounded-full bg-white px-[0.8em] py-[0.45em] text-[0.92em] font-medium text-v2-ink shadow-[0_0.2em_0.7em_rgba(11,20,32,0.28)]", p.at)}
-              >
-                {p.price}
+            <RealMap />
+            {CLUSTERS.map((c) => (
+              <span key={c.count} className={cn("absolute -translate-x-1/2 -translate-y-1/2", c.at)}>
+                <span data-d="pin" className="flex h-[2.8em] w-[2.8em] items-center justify-center rounded-full border-[0.25em] border-white bg-v2-gold font-medium text-v2-ink shadow-[0_0.3em_0.9em_rgba(11,20,32,0.3)]">
+                  {c.count}
+                </span>
               </span>
             ))}
-            <span data-d="pick" className="absolute left-[36%] top-[38%] rounded-full bg-v2-ink px-[0.9em] py-[0.55em] text-[1em] font-medium text-white shadow-lg">
-              ₹1.45 Cr
-              <Tap of="pick" />
-            </span>
+            {PINS.map((p) => (
+              <Pin key={p.price} d="pin" at={p.at}>{p.price}</Pin>
+            ))}
+            <Pin d="pick" at="left-[46%] top-[40%]" picked>₹1.45 Cr</Pin>
           </div>
-          <div data-d="sheet" className={cn(card, "absolute inset-x-[1em] bottom-[1em] flex gap-[1em] p-[0.8em]")}>
-            <Photo name="parkside" className="h-[7.4em] w-[8.4em] shrink-0 rounded-[1em]" />
-            <div className="min-w-0 flex-1 py-[0.3em]">
+          <span className="absolute left-[1em] top-[1em] rounded-full bg-white px-[1em] py-[0.5em] text-[0.95em] font-medium text-v2-ink shadow-md">15 homes here</span>
+          <div className="absolute right-[1em] top-[1em] divide-y divide-slate-200 rounded-[1em] bg-white text-v2-ink shadow-md">
+            {[Layers, LocateFixed].map((Icon, i) => (
+              <span key={i} className="flex h-[2.9em] w-[2.9em] items-center justify-center">
+                <Icon className="h-[1.4em] w-[1.4em]" strokeWidth={1.8} />
+              </span>
+            ))}
+          </div>
+          <MapCredit className="bottom-[11.3em]" />
+          <div data-d="sheet" className={cn(card, "absolute inset-x-[0.8em] bottom-[0.8em] flex gap-[1em] !rounded-[1.6em] p-[0.7em]")}>
+            <div className="relative shrink-0">
+              <Photo name="parkside" className="h-[8.6em] w-[9em] rounded-[1.1em]" />
+              <span className="absolute bottom-[0.5em] left-[0.5em] rounded-full bg-v2-ink/75 px-[0.6em] py-[0.15em] text-[0.8em] text-white">1 / 8</span>
+            </div>
+            <div className="min-w-0 flex-1 py-[0.2em] pr-[0.3em]">
               <div className="flex items-start justify-between">
                 <span className="font-display text-[1.4em] leading-tight text-v2-ink">₹1.45 Cr</span>
                 <Bookmark className="h-[1.4em] w-[1.4em] fill-v2-gold text-v2-gold" />
               </div>
-              <p className="mt-[0.2em] text-[1.05em] font-medium text-v2-ink">3 BHK Park Facing</p>
-              <p className="text-[0.95em] text-slate-500">Malviya Nagar</p>
-              <p className="mt-[0.35em] text-[0.9em] text-slate-600">3 beds · 1,650 sq.ft</p>
+              <p className="mt-[0.1em] text-[1.05em] font-medium text-v2-ink">3 BHK Park Facing</p>
+              <Specs specs={LISTINGS[1].specs} className="mt-[0.3em] !gap-[0.8em] text-[0.88em]" />
+              <p className="mt-[0.6em] flex items-center gap-[0.4em] border-t border-slate-100 pt-[0.5em] text-[0.9em] text-slate-600">
+                <Avatar n={1} className="h-[1.7em] w-[1.7em]" /> Sandeep Yadav
+                <BadgeCheck className="h-[1.1em] w-[1.1em] text-v2-green" />
+              </p>
             </div>
           </div>
         </div>
       </div>
-      <MobileBottomNav active="Market" />
+      <MobileBottomNav />
     </div>
   );
 }
@@ -297,10 +390,13 @@ function buildMarketplace(q: Q) {
   press(tl, q, "mapbtn", 1.6);
   tl.fromTo(q("thumb"), { xPercent: 0 }, { xPercent: 100, duration: 0.4, ease: "power2.inOut" }, 1.9);
   tl.fromTo(q("map"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 1.9);
-  tl.fromTo([...q("pin"), ...q("pick")], { scale: 0 }, { scale: 1, duration: 0.4, stagger: 0.08, ease: "back.out(2)" }, 2.1);
-  tl.fromTo(q("zoom"), { scale: 1 }, { scale: 1.35, duration: 1.2, ease: "sine.inOut" }, 2.4);
-  press(tl, q, "pick", 3.5);
-  tl.fromTo(q("sheet"), { yPercent: 130 }, { yPercent: 0, duration: 0.5, ease: "power3.out" }, 3.8);
+  tl.fromTo([...q("pin"), ...q("pick")], { scale: 0 }, { scale: 1, duration: 0.35, stagger: 0.05, ease: "back.out(2)" }, 2.1);
+  tl.fromTo(q("zoom"), { scale: 1 }, { scale: 1.35, duration: 1, ease: "sine.inOut" }, 2.8);
+  // pins keep their size while the map under them grows, as on a real map
+  tl.to([...q("pin"), ...q("pick")], { scale: 1 / 1.35, duration: 1, ease: "sine.inOut" }, 2.8);
+  tl.to(q("pick"), { scale: 0.84, duration: 0.25, ease: "power2.out" }, 3.85);
+  tl.fromTo(q("pick-tap"), { scale: 0.4, opacity: 0 }, { keyframes: [{ scale: 1, opacity: 1, duration: 0.25 }, { scale: 1.7, opacity: 0, duration: 0.35 }] }, 3.8);
+  tl.fromTo(q("sheet"), { yPercent: 130 }, { yPercent: 0, duration: 0.5, ease: "power3.out" }, 4);
   return tl;
 }
 
@@ -373,6 +469,9 @@ function RequirementScreen() {
         Post Requirement
         <Tap of="post" />
       </div>
+      <p className="mt-[1.1em] flex items-center justify-center gap-[0.5em] text-[1em] text-slate-500">
+        <Bell className="h-[1.2em] w-[1.2em] text-[#B88228]" /> Matching brokers are notified
+      </p>
 
       <div data-d="live" className="absolute inset-0 bg-[#F8F8F7] px-[1.4em] pt-[0.8em]">
         <div className="rounded-[1.6em] bg-[#101C30] p-[1.3em] text-white">
@@ -384,30 +483,47 @@ function RequirementScreen() {
           </div>
           <p className="mt-[0.6em] font-display text-[1.4em]">3 BHK in Malviya Nagar</p>
           <p className="mt-[0.1em] text-[1.05em] text-v2-gold">₹1.2 Cr to ₹1.6 Cr</p>
+          <div className="mt-[0.9em] flex gap-[0.5em] text-[0.9em] text-white/80">
+            {["Park facing", "Ready to move"].map((t) => (
+              <span key={t} className="rounded-full bg-white/10 px-[0.9em] py-[0.35em]">{t}</span>
+            ))}
+          </div>
         </div>
-        <p className="mb-[0.8em] mt-[1.1em] text-[1.1em] font-medium text-v2-ink">Proposals from brokers</p>
+        <p className="mb-[0.8em] mt-[1.1em] flex items-center gap-[0.5em] text-[1.1em] font-medium text-v2-ink">
+          Proposals from brokers
+          <span className="flex h-[1.6em] w-[1.6em] items-center justify-center rounded-full bg-v2-gold text-[0.85em]">{PROPOSALS.length}</span>
+        </p>
         <div className="space-y-[0.8em]">
-          {PROPOSALS.map((p) => (
-            <div key={p.name} data-d="proposal" className={cn(card, "flex gap-[1em] p-[0.7em]")}>
-              <Photo name={p.photo} className="h-[6.6em] w-[7em] shrink-0 rounded-[1em]" />
-              <div className="min-w-0 flex-1 py-[0.2em]">
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-[1.25em] leading-tight text-v2-ink">{p.price}</span>
-                  <span className="flex items-center gap-[0.25em] rounded-full bg-emerald-50 px-[0.6em] py-[0.2em] text-[0.85em] font-medium text-emerald-700">
-                    <Sparkles className="h-[1em] w-[1em]" /> {p.match}
-                  </span>
+          {PROPOSALS.map((p, i) => (
+            <div key={p.name} data-d="proposal" className={cn(card, "p-[0.7em]", i === 0 && "border-v2-gold")}>
+              <div className="flex gap-[1em]">
+                <Photo name={p.photo} className="h-[6.6em] w-[7em] shrink-0 rounded-[1em]" />
+                <div className="min-w-0 flex-1 py-[0.2em]">
+                  <div className="flex items-center justify-between">
+                    <span className="font-display text-[1.25em] leading-tight text-v2-ink">{p.price}</span>
+                    <span className="flex items-center gap-[0.25em] rounded-full bg-v2-green/10 px-[0.6em] py-[0.2em] text-[0.85em] font-medium text-v2-green">
+                      <Sparkles className="h-[1em] w-[1em]" /> {p.match}
+                    </span>
+                  </div>
+                  <p className="mt-[0.15em] text-[1em] text-v2-ink">{p.title}</p>
+                  <p className="mt-[0.5em] flex items-center gap-[0.5em] text-[0.92em] text-slate-500">
+                    <Avatar n={p.n} className="h-[1.7em] w-[1.7em]" /> {p.name}
+                    <BadgeCheck className="-ml-[0.2em] h-[1.1em] w-[1.1em] text-v2-green" />
+                  </p>
                 </div>
-                <p className="mt-[0.15em] text-[1em] text-v2-ink">{p.title}</p>
-                <p className="mt-[0.5em] flex items-center gap-[0.5em] text-[0.92em] text-slate-500">
-                  <Avatar n={p.n} className="h-[1.7em] w-[1.7em]" /> {p.name}
-                </p>
               </div>
+              {i === 0 && (
+                <div className="mt-[0.7em] grid grid-cols-2 gap-[0.6em] text-center text-[1em] font-medium text-v2-ink">
+                  <span className="rounded-full border border-slate-200 py-[0.6em]">View details</span>
+                  <span className="rounded-full bg-v2-gold py-[0.6em]">Accept</span>
+                </div>
+              )}
             </div>
           ))}
         </div>
       </div>
-      <div className="absolute inset-x-0 bottom-0 bg-white">
-        <MobileBottomNav active="Enquiries" />
+      <div className="absolute inset-x-0 bottom-0">
+        <MobileBottomNav active="Menu" />
       </div>
     </div>
   );
@@ -480,7 +596,7 @@ function PropertyScreen() {
 
       <div data-d="done" className={sheet}>
         <div className="flex items-center gap-[0.9em]">
-          <span data-d="seal" className="flex h-[3.2em] w-[3.2em] shrink-0 items-center justify-center rounded-full bg-emerald-500">
+          <span data-d="seal" className="flex h-[3.2em] w-[3.2em] shrink-0 items-center justify-center rounded-full bg-v2-green">
             <Check className="h-[1.7em] w-[1.7em]" strokeWidth={3} />
           </span>
           <div>
@@ -550,7 +666,7 @@ function ConnectScreen() {
           <div>
             <div className="flex items-center justify-between">
               <p className="font-display text-[1.9em] leading-tight text-v2-ink">₹1.45 Cr</p>
-              <Verified className="bg-emerald-50" />
+              <Verified className="bg-v2-green/10" />
             </div>
             <p className="mt-[0.3em] text-[1.2em] font-medium text-v2-ink">3 BHK Park Facing</p>
             <p className="text-[1.02em] text-slate-500">Malviya Nagar, Jaipur</p>
@@ -573,7 +689,7 @@ function ConnectScreen() {
               <Avatar n={1} className="h-[3.8em] w-[3.8em]" />
               <div>
                 <p className="flex items-center gap-[0.3em] text-[1.18em] font-medium text-v2-ink">
-                  Sandeep Yadav <BadgeCheck className="h-[1.1em] w-[1.1em] text-emerald-600" />
+                  Sandeep Yadav <BadgeCheck className="h-[1.1em] w-[1.1em] text-v2-green" />
                 </p>
                 <p className="text-[0.98em] text-slate-500">Verified broker, Jaipur</p>
               </div>
@@ -584,11 +700,19 @@ function ConnectScreen() {
             </div>
             <div data-d="connect" className={cn(goldBtn, "mt-[1em]")}>
               Share Contact
-              <span data-d="connect-on" className="absolute inset-0 flex items-center justify-center gap-[0.4em] rounded-full bg-emerald-500 text-white">
+              <span data-d="connect-on" className="absolute inset-0 flex items-center justify-center gap-[0.4em] rounded-full bg-v2-green text-white">
                 <Check className="h-[1.2em] w-[1.2em]" strokeWidth={3} /> Connected
               </span>
               <Tap of="connect" />
             </div>
+          </div>
+
+          <div className={cn(card, "relative h-[14em] overflow-hidden")}>
+            <span className="absolute inset-x-0 -top-[7.5em] h-[38em]">
+              <RealMap />
+              <Pin d="here" at="left-[46%] top-[40%]" picked>₹1.45 Cr</Pin>
+            </span>
+            <MapCredit className="top-[0.7em]" />
           </div>
         </div>
       </div>
