@@ -4,8 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bell, Check } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
-import { openCalOnEarlyClick, preloadCal } from "@/lib/cal";
-import { CAL, CTA_CHECKLIST, REGISTER_URL } from "./content";
+import { openCalModal, preloadCal } from "@/lib/cal";
+import { CTA_CHECKLIST, REGISTER_URL } from "./content";
 import gsap from "gsap";
 import { useScene, type Parts } from "./useScene";
 import { HandPhone, RealMarketplaceScreen } from "./MobileScreens";
@@ -64,9 +64,6 @@ export default function CtaBand() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
-                data-cal-namespace={CAL.namespace}
-                data-cal-link={CAL.link}
-                data-cal-config={CAL.config}
                 onMouseEnter={() => {
                   preloadCal().catch(() => {});
                 }}
@@ -74,7 +71,7 @@ export default function CtaBand() {
                   preloadCal().catch(() => {});
                 }}
                 onClick={() => {
-                  openCalOnEarlyClick();
+                  openCalModal();
                   metaPixel.trackWithBrokwiseCustom(
                     "Schedule",
                     { content_name: "V2 CTA Band Book a Demo" },

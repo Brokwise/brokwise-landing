@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { Zap } from "lucide-react";
 import { metaPixel } from "@/lib/fpixel";
-import { openCalOnEarlyClick, preloadCal } from "@/lib/cal";
-import { CAL, REGISTER_URL } from "./content";
+import { openCalModal, preloadCal } from "@/lib/cal";
+import { REGISTER_URL } from "./content";
 import { IPhoneFrame, RealProposalShieldScreen } from "./MobileScreens";
 import Aurora from "./Aurora";
 
@@ -46,9 +46,6 @@ export default function Network() {
               </Link>
               <button
                 type="button"
-                data-cal-namespace={CAL.namespace}
-                data-cal-link={CAL.link}
-                data-cal-config={CAL.config}
                 onMouseEnter={() => {
                   preloadCal().catch(() => {});
                 }}
@@ -56,7 +53,7 @@ export default function Network() {
                   preloadCal().catch(() => {});
                 }}
                 onClick={() => {
-                  openCalOnEarlyClick();
+                  openCalModal();
                   metaPixel.trackWithBrokwiseCustom(
                     "Schedule",
                     { content_name: "V2 Network Demo" },
