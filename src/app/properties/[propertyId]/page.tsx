@@ -23,10 +23,9 @@ import {
   listingTitle,
 } from "@/lib/properties/format";
 import MarketplaceComingSoon from "@/components/properties/MarketplaceComingSoon";
+import { buildSocialMetadata, jsonLdHtml, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://brokwise.com";
 
 type Params = { params: { propertyId: string } };
 
@@ -39,15 +38,22 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     };
   const p = await fetchListing(params.propertyId);
   if (!p) return { title: "Listing not found", robots: { index: false } };
-  const title = `${p.propertyTitle || listingTitle(p)} | Brokwise`;
+  const title = p.propertyTitle || listingTitle(p);
   const price = listingPrice(p);
   const description = `${listingTitle(p)}${price ? ` at ${price}` : ""}, listed by a verified broker on Brokwise.`;
   const image = displayableImages(p)[0];
+  const canonical = `${SITE_URL}/properties/${listingSlug(p)}`;
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/properties/${listingSlug(p)}` },
-    openGraph: { title, description, images: image ? [image] : undefined },
+    alternates: { canonical },
+    ...buildSocialMetadata({
+      title: `${title} | Brokwise`,
+      description,
+      url: canonical,
+      image,
+      imageAlt: title,
+    }),
   };
 }
 
@@ -80,43 +86,55 @@ export default async function ListingPage({ params }: Params) {
     },
   ].filter((f): f is { label: string; value: string } => Boolean(f.value));
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "RealEstateListing",
-    name: p.propertyTitle || listingTitle(p),
-    url: `${SITE_URL}/properties/${listingSlug(p)}`,
-    image: images,
-    datePosted: p.publishedAt ?? undefined,
-    offers:
-      p.listingPurpose === "RENT"
-        ? p.monthlyRent && {
-            "@type": "Offer",
-            price: p.monthlyRent,
-            priceCurrency: p.region === "AE" ? "AED" : "INR",
+  const listingUrl = `${SITE_URL}/properties/${listingSlug(p)}`;
+  const offerAmount = p.listingPurpose === "RENT" ? p.monthlyRent : p.totalPrice;
+  const listingName = p.propertyTitle || listingTitle(p);
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "RealEstateListing",
+      name: listingName,
+      description: `${listingTitle(p)}${price ? ` at ${price}` : ""}, listed by a verified broker on Brokwise.`,
+      url: listingUrl,
+      image: images.length > 0 ? images : undefined,
+      datePosted: p.publishedAt ?? undefined,
+      offers:
+        offerAmount && offerAmount > 0
+          ? {
+              "@type": "Offer",
+              price: offerAmount,
+              priceCurrency: p.region === "AE" ? "AED" : "INR",
+            }
+          : undefined,
+      contentLocation: p.city
+        ? {
+            "@type": "Place",
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: p.city,
+              addressRegion: p.state ?? undefined,
+              addressCountry: p.region === "AE" ? "AE" : "IN",
+            },
           }
-        : p.totalPrice && {
-            "@type": "Offer",
-            price: p.totalPrice,
-            priceCurrency: p.region === "AE" ? "AED" : "INR",
-          },
-    contentLocation: p.city
-      ? {
-          "@type": "Place",
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: p.city,
-            addressRegion: p.state ?? undefined,
-          },
-        }
-      : undefined,
-  };
+        : undefined,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Properties", item: `${SITE_URL}/properties` },
+        { "@type": "ListItem", position: 3, name: listingName, item: listingUrl },
+      ],
+    },
+  ];
 
   return (
     <div className="landing-v2">
       <main className="directory-scope min-h-screen bg-paper text-ink">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
         />
 
         <div className="mx-auto max-w-[1160px] px-6 pb-24 pt-24 md:pt-28">

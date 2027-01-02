@@ -15,24 +15,29 @@ type LaunchFeature = "publicDirectory" | "customerMarketplace";
  * Every launch switch, read once per request: wrapped in React's cache() so
  * generateMetadata and the page share one call.
  */
-const fetchLaunches = cache(async (): Promise<Record<string, unknown> | null> => {
-  try {
-    // Every page reads this for the navbar, so a slow API must not hold the
-    // page up: give up after 3s and fail closed.
-    const res = await fetch(`${apiBase()}/utils/feature-launches`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return (json?.data ?? json) ?? null;
-  } catch {
-    return null;
+const fetchLaunches = cache(
+  async (revalidateSeconds = 60): Promise<Record<string, unknown> | null> => {
+    try {
+      // Every page reads this for the navbar, so a slow API must not hold the
+      // page up: give up after 3s and fail closed.
+      const res = await fetch(`${apiBase()}/utils/feature-launches`, {
+        next: { revalidate: revalidateSeconds },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      return (json?.data ?? json) ?? null;
+    } catch {
+      return null;
+    }
   }
-});
+);
 
-const fetchLaunch = async (feature: LaunchFeature): Promise<DirectoryLaunch> => {
-  const launches = await fetchLaunches();
+const fetchLaunch = async (
+  feature: LaunchFeature,
+  revalidateSeconds = 60
+): Promise<DirectoryLaunch> => {
+  const launches = await fetchLaunches(revalidateSeconds);
   const launch = launches?.[feature] as
     | { live?: boolean; state?: string; liveAt?: string | null }
     | undefined;
@@ -44,14 +49,17 @@ const fetchLaunch = async (feature: LaunchFeature): Promise<DirectoryLaunch> => 
 };
 
 /**
- * Whether an admin has launched the public directory. Read on every request,
- * so a scheduled launch opens at its time without a redeploy.
+ * Whether an admin has launched the public directory. Cached briefly so a
+ * scheduled launch opens without a redeploy while avoiding uncached backend
+ * latency on every page view.
  *
  * Fails closed: if the API cannot say, show the coming-soon page. The profile
  * endpoints refuse to serve until launch anyway, so an open page would only
  * render empty.
  */
-export const fetchDirectoryLaunch = () => fetchLaunch("publicDirectory");
+export const fetchDirectoryLaunch = (revalidateSeconds = 60) =>
+  fetchLaunch("publicDirectory", revalidateSeconds);
 
 /** Public listings at /properties. Fails closed like the directory. */
-export const fetchMarketplaceLaunch = () => fetchLaunch("customerMarketplace");
+export const fetchMarketplaceLaunch = (revalidateSeconds = 60) =>
+  fetchLaunch("customerMarketplace", revalidateSeconds);

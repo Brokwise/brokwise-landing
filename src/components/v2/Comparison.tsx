@@ -36,13 +36,13 @@ export default function Comparison() {
                 <div className="flex items-center gap-3 bg-v2-paper-2 py-4 pl-6 pr-14 text-[15px] text-v2-ink/70 md:pr-10">
                   <span className="sr-only">Traditional: </span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={row.oldIcon} alt="" className="h-7 w-7 shrink-0" />
+                  <img src={row.oldIcon} alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
                   {row.old}
                 </div>
                 <div className="flex items-center gap-3 bg-v2-navy py-4 pl-6 pr-14 text-[15px] text-white/90 md:pl-10 md:pr-6">
                   <span className="sr-only">Brokwise: </span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={row.newIcon} alt="" className="h-7 w-7 shrink-0" />
+                  <img src={row.newIcon} alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
                   {row.brokwise}
                 </div>
                 {/* the arrow sits on the seam: centred and pointing right on desktop; when stacked it

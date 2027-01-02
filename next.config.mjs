@@ -4,6 +4,9 @@ const nextConfig = {
   transpilePackages: ["mapbox-gl"],
   // Prevent Next.js from adding its own X-Powered-By header (information disclosure).
   poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
 };
 
 export default nextConfig;
